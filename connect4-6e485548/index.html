@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Connect 4</title>
+<script>
+  // Same source of truth as the rest of the site: the "theme" key set by its
+  // light/dark toggle, otherwise the system preference.
+  (() => {
+    const dark = matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      let theme = null;
+      try { theme = localStorage.getItem('theme'); } catch {}
+      document.documentElement.dataset.theme = theme || (dark.matches ? 'dark' : 'light');
+    };
+    apply();
+    dark.addEventListener('change', apply);
+    addEventListener('storage', apply);
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="../../images/J.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<header>
+  <h1>Connect 4</h1>
+  <p>Drop discs into the columns and get four in a row. Play the computer, a friend on the same screen, or a friend online by invite.</p>
+</header>
+
+<main>
+  <section class="board-wrap" aria-label="Game board">
+    <div class="status" id="status" aria-live="polite">Player 1 to move</div>
+    <svg id="board" role="group" aria-label="Board"></svg>
+    <div class="controls">
+      <button id="restartBtn" class="primary">Restart</button>
+      <button id="undoBtn">Undo</button>
+      <button id="backBtn" aria-label="View previous position">&larr; Back</button>
+      <button id="forwardBtn" aria-label="View next position">Forward &rarr;</button>
+      <button id="hintBtn">Hint</button>
+      <button id="resignBtn">Resign</button>
+    </div>
+  </section>
+
+  <aside class="side">
+    <fieldset>
+      <legend>Game setup</legend>
+      <div class="row"><label for="mode">Opponent</label>
+        <select id="mode">
+          <option value="computer" selected>Computer</option>
+          <option value="human">2 players, one screen</option>
+          <option value="invite">Invite (online)</option>
+        </select></div>
+      <div class="row"><label for="difficulty">Difficulty</label>
+        <select id="difficulty">
+          <option value="easy">Easy</option>
+          <option value="medium" selected>Medium</option>
+          <option value="hard">Hard</option>
+        </select></div>
+      <div class="row"><label for="side">Play as</label>
+        <select id="side">
+          <option value="1" selected>Player 1 (moves first)</option>
+          <option value="2">Player 2</option>
+        </select></div>
+    </fieldset>
+
+    <div class="card" id="inviteCard" hidden></div>
+
+    <details class="card">
+      <summary>Rules</summary>
+      <ul>
+        <li>The board is 7 columns wide and 6 rows tall. Player 1 moves first, then turns alternate.</li>
+        <li>On your turn, drop one disc into a column. It falls to the lowest empty cell in that column. You cannot play in a full column.</li>
+        <li><strong>You win</strong> by getting four of your discs in a row — horizontally, vertically, or diagonally.</li>
+        <li><strong>It is a draw</strong> if the board fills up with no winner.</li>
+      </ul>
+    </details>
+
+    <div class="card">
+      <h2>Moves: <span id="moveCount">0</span></h2>
+      <div class="moves" id="moves"></div>
+      <p class="muted">Numbers are the column, 1&ndash;7 from the left.</p>
+    </div>
+  </aside>
+</main>
+
+<footer>Unlinked page &mdash; kept out of the site navigation and search index on purpose.</footer>
+
+<dialog id="endDialog" aria-labelledby="endTitle">
+  <h2 id="endTitle"></h2>
+  <p id="endText"></p>
+  <form method="dialog" class="row">
+    <button class="primary" id="againBtn" type="button">Play again</button>
+    <button>Close</button>
+  </form>
+</dialog>
+</body>
+</html>

@@ -33,6 +33,9 @@ const GAMES = [
   { name: 'Graph Duel', path: 'graphduel-162429be', setup: 'without-center', badSetup: 'nowhere',
     first: { from: 'A', to: 'D' }, second: { from: 'J', to: 'G' },
     bad: [{ from: 'E', to: 'M' }, { from: 'A', to: 'A' }, { from: ['A'], to: 'D' }, {}] },
+  { name: 'Connect 4', path: 'connect4-6e485548', setup: null, badSetup: 'anything',
+    first: { column: 3 }, second: { column: 0 },
+    bad: [{ column: 7 }, { column: -1 }, { column: '3' }, { column: 3.5 }, {}] },
 ];
 const caller = path => async body => (await fetch(`http://127.0.0.1:${port}/${path}/api.php`,
   { method: 'POST', body: JSON.stringify(body) })).json();
