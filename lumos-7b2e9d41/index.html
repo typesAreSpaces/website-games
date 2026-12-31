@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Lumos — Learn the Hidden Switched System</title>
+<style>
+  :root {
+    --bg: #101418; --panel: #1a222b; --panel2: #222c36; --text: #eef2f5;
+    --muted: #9fb0bd; --accent: #f6c244; --accent2: #7fb069; --red: #ff6b6b;
+    --mono: ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { max-width: 1480px; margin: 0 auto; padding: 28px 20px 10px; }
+  header h1 { margin: 0; font-size: 2.1rem; letter-spacing: .02em; }
+  header p { margin: 8px 0 0; color: var(--muted); max-width: 90ch; font-size: 1.02rem; line-height: 1.5; }
+  main { max-width: 1480px; margin: 0 auto; padding: 14px 20px 44px;
+         display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 620px);
+         gap: 24px; align-items: start; }
+  @media (max-width: 1120px) { main { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .card { background: var(--panel); border: 1px solid #2d3945; border-radius: 12px; padding: 20px; }
+  .card h2 { margin: 0 0 12px; font-size: 1.25rem; }
+  .card h3 { margin: 14px 0 6px; font-size: .95rem; }
+  .muted { color: var(--muted); }
+  .small { font-size: .88rem; }
+  .mono { font-family: var(--mono); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  button, select, input { font: inherit; }
+  button { background: var(--panel2); color: var(--text); border: 1px solid #3a4753;
+           border-radius: 8px; padding: 10px 16px; cursor: pointer; font-size: 1rem; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); color: #191300; border-color: var(--accent); font-weight: 700; }
+  button.danger { background: #3a1d1d; border-color: var(--red); color: #ffb3b3; font-weight: 700; }
+   button.danger[aria-pressed="true"] { background: var(--red); color: #fff; }
+  select, input[type=text], input[type=number] { background: var(--panel2); color: var(--text);
+           border: 1px solid #3a4753; border-radius: 8px; padding: 10px; font-size: 1rem; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .row label { color: var(--muted); }
+  .wordbox { font-family: var(--mono); font-size: 1.55rem; background: #0d1116; border: 1px solid #3a4753;
+             border-radius: 8px; padding: 14px 16px; min-height: 2.6em; word-break: break-all; }
+  .keybtn { min-width: 62px; padding: 12px 14px; font-family: var(--mono); font-size: 1.25rem; }
+  .traces { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
+  .trace { background: #0d1116; border: 1px solid #2d3945; border-radius: 8px; padding: 12px 14px; }
+  .trace .lab { color: var(--accent); font-weight: 700; margin-bottom: 6px; font-size: 1.05rem; }
+  table.mat { border-collapse: collapse; font-family: var(--mono); font-size: 1.02rem; }
+  table.mat td { padding: 3px 9px; text-align: right; border: 1px solid #2d3945; }
+  table.mat td:last-child { border-right: 2px solid #3a4753; }
+  table.mat tr:last-child td { border-bottom: 2px solid #3a4753; }
+  .log { max-height: 460px; overflow-y: auto; font-family: var(--mono); font-size: .95rem; line-height: 1.6;
+         background: #0d1116; border: 1px solid #2d3945; border-radius: 8px; padding: 12px 14px; }
+  .log .entry { padding: 8px 0; border-bottom: 1px solid #1d2730; }
+  .log .entry:last-child { border-bottom: 0; }
+  .diagram-wrap { background: #0d1116; border: 1px solid #2d3945; border-radius: 10px;
+                  padding: 12px; margin: 12px 0; overflow-x: auto; }
+  .diagram-wrap svg { display: block; width: 100%; max-width: 680px; height: auto; margin: 0 auto; }
+  .diagram-cap { color: var(--muted); font-size: .92rem; margin-top: 8px; text-align: center; }
+  #algoState { line-height: 1.6; font-size: .98rem; }
+  .badge { display: inline-block; background: var(--panel2); border: 1px solid var(--accent);
+           color: var(--accent); border-radius: 6px; padding: 1px 7px; font-weight: 700; }
+  .badge.good { border-color: var(--accent2); color: var(--accent2); }
+  .badge.bad { border-color: var(--red); color: var(--red); }
+  .status { min-height: 2.4em; font-weight: 600; }
+  .win { background: #1c331f; border: 1px solid var(--accent2); border-radius: 10px; padding: 12px; }
+  .cheatbox { border: 1px dashed var(--red); border-radius: 10px; padding: 12px; background: #221414; }
+  .hypform { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+  .modeblock { background: #0d1116; border: 1px solid #2d3945; border-radius: 10px; padding: 14px 16px; }
+  .modeblock h4 { margin: 0 0 10px; font-size: 1.1rem; }
+  .grid2 { display: grid; grid-template-columns: auto auto; gap: 6px 8px; align-items: center; }
+  .grid2 input { width: 100px; font-family: var(--mono); font-size: 1.05rem; }
+  .delta-grid { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 8px; }
+  footer { max-width: 1480px; margin: 0 auto; padding: 0 20px 32px; color: var(--muted); font-size: .9rem; }
+  kbd { background: var(--panel2); border: 1px solid #3a4753; border-radius: 4px; padding: 0 5px; font-family: var(--mono); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lumos — Learn the hidden switched system</h1>
+  <p>A hidden discrete-time switched linear system generates traces. You may only ask
+     <strong>membership queries</strong> (MQ: give a word, get its trace) and
+     <strong>equivalence queries</strong> (EQ: propose a whole system, get “yes” or a counterexample word).
+     Deduce a system with the same language. Or watch the actual Angluin-style learner
+     (Algorithm&nbsp;alg:learner, “Learning with sets of words”) do it step by step.</p>
+</header>
+
+<main>
+  <div class="col">
+    <section class="card" aria-label="Level">
+      <h2>Level</h2>
+      <div class="row">
+        <label for="levelSel">Hidden system</label>
+        <select id="levelSel">
+          <option value="running">Running example — 2 modes, events a,b</option>
+          <option value="one">One-mode trick — same language, 1 mode</option>
+          <option value="shear">Shear — 1 event, needs unions</option>
+          <option value="counter3">Counter of 3 — needs counterexamples</option>
+          <option value="counter4">Counter of 4</option>
+          <option value="counter5">Counter of 5</option>
+          <option value="random">Random — 4 modes, 2 events, 2&times;2</option>
+          <option value="random3">Random — 5 modes, 2 events, 2&times;2</option>
+        </select>
+        <button id="newBtn" class="primary">New game</button>
+      </div>
+      <p class="small muted" id="levelInfo"></p>
+      <p class="small">Dimension <span class="mono" id="dimInfo">d = 2</span> and alphabet
+         <span class="mono" id="alphaInfo">&Sigma; = {a, b}</span> are known. The modes, matrices
+         <span class="mono">&gamma;</span> and transitions <span class="mono">&delta;</span> are hidden.
+         A word <span class="mono">w</span> has trace
+         <span class="mono">I, &gamma;(q<sub>0</sub>)&middot;I, &hellip;</span> — the matrix of the mode
+         reached is applied at each step. The last two matrices are <span class="mono">Prev(w)</span> and
+         <span class="mono">Last(w)</span>.</p>
+    </section>
+
+    <section class="card" aria-label="Membership oracle">
+      <h2>Membership oracle (MQ)</h2>
+      <p class="small muted">Build a word, then ask. Each ask costs 1 MQ.</p>
+      <div class="wordbox" id="wordBox" aria-live="polite">&epsilon;</div>
+      <div class="controls" id="wordKeys"></div>
+      <div class="controls">
+        <button id="mqBtn" class="primary">Ask MQ</button>
+        <button id="mqClear">Clear</button>
+      </div>
+      <div id="mqResult"></div>
+      <h3>History</h3>
+      <div class="log" id="mqLog"><div class="muted">No membership queries yet.</div></div>
+    </section>
+
+    <section class="card" aria-label="Equivalence oracle">
+      <h2>Equivalence oracle (EQ)</h2>
+      <p class="small muted">Propose a complete switched system. If it realizes the same language you win;
+         otherwise you get a shortest counterexample word. Entries are integers or fractions like
+         <span class="mono">-2</span>, <span class="mono">3/2</span>.</p>
+      <div class="row">
+        <label for="hypModes">Modes</label>
+        <select id="hypModes">
+          <option value="1">1</option><option value="2" selected>2</option>
+          <option value="3">3</option><option value="4">4</option><option value="5">5</option>
+        </select>
+        <label for="hypInitial">Initial</label>
+        <select id="hypInitial"></select>
+      </div>
+      <div class="hypform" id="hypForm"></div>
+      <div id="hypDiagram"></div>
+      <div class="controls">
+        <button id="eqBtn" class="primary">Ask equivalence</button>
+      </div>
+      <div id="eqResult"></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card" aria-label="Score">
+      <h2>Score</h2>
+      <div class="status" id="status" aria-live="polite">Make your first query.</div>
+      <p class="small">Membership queries: <strong id="mqCount">0</strong> &nbsp;&middot;&nbsp;
+         Equivalence queries: <strong id="eqCount">0</strong> &nbsp;&middot;&nbsp;
+         Cheat: <strong id="cheatFlag">no</strong></p>
+      <div id="winBox"></div>
+    </section>
+
+    <section class="card" aria-label="Watch the algorithm">
+      <h2>Watch the algorithm</h2>
+      <p class="small muted">Runs the real learner from <span class="mono">lumos</span> against this
+         hidden system, one loop iteration at a time. Steps: Check &rarr; Union &rarr; Size &rarr;
+         Suffix &rarr; Close &rarr; Query (first applicable). Hypothesis modes are <em>sets of words</em>.</p>
+      <div class="controls">
+        <button id="runAlgo" class="primary">Run learner</button>
+        <button id="stepAlgo">Step</button>
+        <button id="playAlgo">Play</button>
+        <button id="algoReset">Reset</button>
+      </div>
+      <div id="algoState" class="small" style="margin-top:10px"></div>
+      <div id="algoHyp"></div>
+      <div id="algoDiagram"></div>
+      <div class="log" id="algoLog"><div class="muted">Press “Run learner”, then Step or Play.</div></div>
+    </section>
+
+    <section class="card" aria-label="Cheat">
+      <h2>Cheat</h2>
+      <p class="small muted">This reveals the hidden system, with a DFA-like diagram of its modes and
+         transitions. It is cheating, and it taints the win. Click again to hide it — hiding does not undo the taint.</p>
+      <button id="cheatBtn" class="danger" aria-pressed="false">CHEAT: reveal hidden system</button>
+      <div id="cheatBox" style="margin-top:10px"></div>
+      <div id="cheatDiagram"></div>
+    </section>
+
+    <section class="card" aria-label="How to play">
+      <h2>How it works</h2>
+      <p class="small">A word only reveals <span class="mono">Prev(w)</span> and <span class="mono">Last(w)</span>,
+         i.e. how the mode matrix acts on one subspace. The learner therefore collects
+         <em>sets</em> of words <span class="mono">P</span> and uses the T-output
+         <span class="mono">Output<sub>T</sub>(P)</span> (all <span class="mono">Last(Pt)</span>, <span class="mono">t &isin; T</span>).
+         If <span class="mono">P<sub>1</sub></span> covers <span class="mono">Pa</span> then
+         <span class="mono">&delta;(P,a) = P<sub>1</sub></span>. Counterexamples add suffixes to
+         <span class="mono">T</span>; when too many sets crowd one subspace, their union is taken.
+         You can play the same game by hand with the oracles on the left.</p>
+    </section>
+  </div>
+</main>
+
+<footer>Single-file game. Engine below is a faithful JavaScript port of
+  <span class="mono">lumos</span> (exact rational arithmetic, same steps and query counts on the paper examples).
+  No link from the site index; robots are told to stay away.</footer>
+
+<script>
+/* ============================ ENGINE (pure, no DOM) ============================
+   Faithful port of lumos: fractions (BigInt), RREF subspaces, TraceCache,
+   Outputs, hypotheses, ExactTeacher, and Algorithm alg:learner.            */
+
+const F = (n, d = 1n) => new Frac(BigInt(n), BigInt(d));
+class Frac {
+  constructor(n, d = 1n) {
+    if (d === 0n) throw new Error("zero denominator");
+    if (d < 0n) { n = -n; d = -d; }
+    const g = bgcd(n < 0n ? -n : n, d);
+    this.n = n / g; this.d = d / g;
+  }
+  add(o) { return new Frac(this.n * o.d + o.n * this.d, this.d * o.d); }
+  sub(o) { return new Frac(this.n * o.d - o.n * this.d, this.d * o.d); }
+  mul(o) { return new Frac(this.n * o.n, this.d * o.d); }
+  div(o) { return new Frac(this.n * o.d, this.d * o.n); }
+  neg() { return new Frac(-this.n, this.d); }
+  isZero() { return this.n === 0n; }
+  eq(o) { return this.n === o.n && this.d === o.d; }
+  toString() { return this.d === 1n ? this.n.toString() : `${this.n}/${this.d}`; }
+}
+function bgcd(a, b) { while (b !== 0n) { const t = a % b; a = b; b = t; } return a === 0n ? 1n : a; }
+function parseFrac(s) {
+  s = String(s).trim();
+  if (/^[+-]?\d+$/.test(s)) return F(BigInt(s));
+  if (/^[+-]?\d+\s*\/\s*[+-]?\d+$/.test(s)) { const [a, b] = s.split('/'); return F(BigInt(a.trim()), BigInt(b.trim())); }
+  throw new Error(`bad fraction: ${s}`);
+}
+const I0 = F(0), I1 = F(1);
+
+/* --- matrices: arrays of rows of Frac --- */
+const matRows = (rows) => rows.map(r => r.map(x => x instanceof Frac ? x : F(x)));
+const eye = (d) => Array.from({ length: d }, (_, i) => Array.from({ length: d }, (_, j) => i === j ? I1 : I0));
+const zerosM = (r, c) => Array.from({ length: r }, () => Array.from({ length: c }, () => I0));
+const matMul = (A, B) => {
+  const out = zerosM(A.length, B[0].length);
+  for (let i = 0; i < A.length; i++) for (let k = 0; k < B.length; k++) {
+    if (!A[i][k].isZero()) for (let j = 0; j < B[0].length; j++) out[i][j] = out[i][j].add(A[i][k].mul(B[k][j]));
+  }
+  return out;
+};
+const matEq = (A, B) => A.length === B.length && A[0].length === B[0].length &&
+  A.every((r, i) => r.every((x, j) => x.eq(B[i][j])));
+const isZeroM = (A) => A.every(r => r.every(x => x.isZero()));
+const transpose = (A) => Array.from({ length: A[0].length }, (_, j) => A.map(r => r[j]));
+const hstack = (...ms) => ms.map(m => m).reduce((acc, m) => acc.map((r, i) => r.concat(m[i])), ms[0].map(r => r.slice()));
+const vstack = (...ms) => ms.flat();
+const colsOf = (m, idx) => m.map(r => idx.map(j => r[j]));
+function rref(m) {
+  const rows = m.map(r => r.slice());
+  const pivots = [];
+  let r = 0;
+  for (let c = 0; c < (m[0] || []).length && r < rows.length; c++) {
+    let piv = -1;
+    for (let i = r; i < rows.length; i++) if (!rows[i][c].isZero()) { piv = i; break; }
+    if (piv < 0) continue;
+    [rows[r], rows[piv]] = [rows[piv], rows[r]];
+    const pv = rows[r][c];
+    rows[r] = rows[r].map(x => x.div(pv));
+    for (let i = 0; i < rows.length; i++) if (i !== r && !rows[i][c].isZero()) {
+      const f = rows[i][c];
+      rows[i] = rows[i].map((x, j) => x.sub(f.mul(rows[r][j])));
+    }
+    pivots.push(c); r++;
+  }
+  return { rows, pivots };
+}
+const rankOf = (m) => (m.length === 0 || (m[0] || []).length === 0) ? 0 : rref(m).pivots.length;
+const pivotsOf = (m) => (m.length === 0 || (m[0] || []).length === 0) ? [] : rref(m).pivots;
+function matInv(A) {
+  const n = A.length, aug = A.map((r, i) => r.concat(eye(n)[i]));
+  const { pivots } = rref(aug.slice(0, n).map(r => r.slice()));
+  // Gauss-Jordan on augmented matrix
+  const rows = aug.map(r => r.slice()); let r = 0;
+  for (let c = 0; c < n && r < n; c++) {
+    let piv = -1; for (let i = r; i < n; i++) if (!rows[i][c].isZero()) { piv = i; break; }
+    if (piv < 0) throw new Error("singular matrix");
+    [rows[r], rows[piv]] = [rows[piv], rows[r]];
+    const pv = rows[r][c]; rows[r] = rows[r].map(x => x.div(pv));
+    for (let i = 0; i < n; i++) if (i !== r && !rows[i][c].isZero()) {
+      const f = rows[i][c]; rows[i] = rows[i].map((x, j) => x.sub(f.mul(rows[r][j])));
+    }
+    r++;
+  }
+  return rows.map(r => r.slice(n));
+}
+function dmSolve(m, r) {
+  const cols = m[0].length, k = r[0].length, piv = pivotsOf(m);
+  const entries = Array.from({ length: cols }, () => Array.from({ length: k }, () => I0));
+  if (piv.length) {
+    const B = colsOf(m, piv), Bt = transpose(B);
+    const CB = matMul(matMul(matInv(matMul(Bt, B)), Bt), r);
+    piv.forEach((p, i) => entries[p] = CB[i]);
+  }
+  const C = entries;
+  return matEq(matMul(m, C), r) ? C : null;
+}
+function minNormCompletion(pre, post) {
+  const piv = pivotsOf(pre);
+  if (!piv.length) return zerosM(post.length, pre[0].length);
+  const B = colsOf(pre, piv), Y = colsOf(post, piv), Bt = transpose(B);
+  return matMul(matMul(Y, matInv(matMul(Bt, B))), Bt);
+}
+
+/* --- Subspace: canonical RREF rows --- */
+class Subspace {
+  constructor(rows, pivots, ambient) { this.rows = rows; this.pivots = pivots; this.ambient = ambient; }
+  static fromRows(rows, ambient) {
+    if (!rows.length) return new Subspace([], [], ambient);
+    const { rows: r, pivots } = rref(rows);
+    return new Subspace(r.slice(0, pivots.length), pivots, ambient);
+  }
+  static colspan(m) { return Subspace.fromRows(transpose(m), m.length); }
+  get dim() { return this.rows.length; }
+  key() { return JSON.stringify([this.ambient, this.rows.map(r => r.map(x => x.toString()))]); }
+  eq(o) { return o instanceof Subspace && this.key() === o.key(); }
+  le(o) {
+    if (this.dim > o.dim) return false;
+    if (this.dim === 0) return true;
+    return matEq(this.rows, matMul(colsOf(this.rows, o.pivots), o.rows));
+  }
+  add(o) { return Subspace.fromRows(this.rows.concat(o.rows), this.ambient); }
+}
+
+/* --- words: arrays of event chars; WordSet: array of words, shortlex --- */
+const EPS = [];
+const INITIAL = [EPS];
+const wKey = (w) => w.join('');
+const wsKey = (P) => JSON.stringify(P);
+const shortlexKey = (events) => (w) => [w.length, w.map(a => events.indexOf(a))];
+const extend = (P, s) => P.map(u => u.concat(s));
+function unionSets(sets, events) {
+  const seen = new Set(), out = [];
+  for (const P of sets) for (const w of P) if (!seen.has(JSON.stringify(w))) { seen.add(JSON.stringify(w)); out.push(w); }
+  return out.sort((a, b) => { const ka = shortlexKey(events)(a), kb = shortlexKey(events)(b);
+    return ka[0] - kb[0] || ka[1].reduce((d, x, i) => d || x - kb[1][i], 0); });
+}
+function modeKey(m) { return typeof m === 'object' ? 'w:' + JSON.stringify(m) : 'm:' + String(m); }
+function makeSystem(modes, initial, events, delta, gamma, dim) {
+  const sys = { modes, initial, events, dim, delta: new Map(), gamma: new Map() };
+  for (const [k, v] of Object.entries(delta)) { const [m, a] = k.split('\x00'); sys.delta.set(modeKey(m) + '\x00' + a, v); }
+  for (const [m, g] of Object.entries(gamma)) sys.gamma.set(modeKey(m), g);
+  return sys;
+}
+function runMode(sys, w) { let q = sys.initial; for (const a of w) q = sys.delta.get(modeKey(q) + '\x00' + a); return q; }
+function traceOf(sys, w) {
+  let q = sys.initial, state = eye(sys.dim);
+  const out = [state];
+  state = matMul(sys.gamma.get(modeKey(q)), state); out.push(state);
+  for (const a of w) { q = sys.delta.get(modeKey(q) + '\x00' + a); state = matMul(sys.gamma.get(modeKey(q)), state); out.push(state); }
+  return out;
+}
+
+/* --- TraceCache --- */
+class TraceCache {
+  constructor(oracle, events, dim) { this.oracle = oracle; this.events = events; this.dim = dim;
+    this.queries = 0; this._cache = new Map(); this._pl = new Map(); }
+  trace(w) { const k = JSON.stringify(w);
+    if (!this._cache.has(k)) { this.queries++; this._cache.set(k, this.oracle(w)); }
+    return this._cache.get(k); }
+  recordPrefix(w, trace) { const k = JSON.stringify(w); if (!this._cache.has(k)) this._cache.set(k, trace.slice(0, w.length + 2)); }
+  _prevLast(w) { const k = JSON.stringify(w);
+    if (!this._pl.has(k)) { const t = this.trace(w); this._pl.set(k, [t[t.length - 2], t[t.length - 1]]); }
+    return this._pl.get(k); }
+  prev(w) { return this._prevLast(w)[0]; }
+  last(w) { return this._prevLast(w)[1]; }
+}
+
+/* --- Outputs --- */
+class Outputs {
+  constructor(cache, T) { this.cache = cache; this.T = T;
+    if (!T.length || T[0].length || new Set(T.map(JSON.stringify)).size !== T.length) throw new Error("bad T");
+    this._colspan = new Map(); this._covers = new Map(); this._missing = new Map(); }
+  get dim() { return this.cache.dim; }
+  get events() { return this.cache.events; }
+  prev(P) { return hstack(...P.map(u => this.cache.prev(u))); }
+  last(P, s = EPS) { return hstack(...P.map(u => this.cache.last(u.concat(s)))); }
+  output(P) { return vstack(this.prev(P), ...this.T.map(t => this.last(P, t))); }
+  colspan(P) { const k = wsKey(P);
+    if (!this._colspan.has(k)) this._colspan.set(k, Subspace.colspan(this.output(P)));
+    return this._colspan.get(k); }
+  isConsistent(P) { return this.colspan(P).dim === rankOf(this.prev(P)); }
+  covers(P1, P) { const k = wsKey(P1) + '|' + wsKey(P);
+    if (!this._covers.has(k)) this._covers.set(k, this.colspan(P).le(this.colspan(P1)));
+    return this._covers.get(k); }
+  missingSuffix(P) { const k = wsKey(P);
+    if (!this._missing.has(k)) {
+      const R = this.output(P), r = this.colspan(P).dim;
+      this._missing.set(k, null);
+      outer: for (const a of this.events) for (const t of this.T) {
+        if (rankOf(vstack(R, this.last(P, [a].concat(t)))) > r) { this._missing.set(k, [a].concat(t)); break outer; }
+      }
+    }
+    return this._missing.get(k); }
+}
+
+/* --- hypotheses --- */
+const candidates = (out, Q, P, a) => { const Pa = extend(P, [a]); return Q.filter(P1 => out.covers(P1, Pa)); };
+const insert = (out, Q, P) => Q.filter(P1 => !out.covers(P, P1)).concat([P]);
+function hypothesis(out, Q) {
+  if (!Q.some(P => wsKey(P) === wsKey(INITIAL))) throw new Error("Q not closed: {eps} missing");
+  const delta = new Map(), gamma = new Map();
+  for (const P of Q) {
+    for (const a of out.events) {
+      const cand = candidates(out, Q, P, a);
+      if (!cand.length) throw new Error(`Q not closed: no candidate for ${JSON.stringify(P)}, ${a}`);
+      delta.set(modeKey(P) + '\x00' + a, cand[0]);
+    }
+    const A = minNormCompletion(out.prev(P), out.last(P));
+    if (!matEq(matMul(A, out.prev(P)), out.last(P))) throw new Error(`${JSON.stringify(P)} not T-consistent`);
+    gamma.set(modeKey(P), A);
+  }
+  return { modes: Q.slice(), initial: INITIAL, events: out.events, dim: out.dim, delta, gamma };
+}
+function hypModes(hyp, z) { const P = [hyp.initial]; for (const e of z) P.push(hyp.delta.get(modeKey(P[P.length - 1]) + '\x00' + e)); return P; }
+function coefficients(out, hyp, z) {
+  const P = hypModes(hyp, z), C = [eye(out.dim)];
+  for (let i = 0; i < z.length; i++) {
+    const c = dmSolve(out.output(P[i + 1]), matMul(out.output(extend(P[i], [z[i]])), C[i]));
+    if (!c) throw new Error(`${JSON.stringify(P[i + 1])} does not cover ${JSON.stringify(P[i])}${z[i]}`);
+    C.push(c);
+  }
+  return C;
+}
+function findSuffix(out, hyp, z) {
+  const P = hypModes(hyp, z), C = coefficients(out, hyp, z);
+  const O = (i) => matMul(out.last(P[i], z.slice(i)), C[i]);
+  let lo = 0, hi = z.length, oLo = O(lo), oHi = O(hi);
+  if (matEq(oLo, oHi)) throw new Error("traces agree on last matrix");
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1, oMid = O(mid);
+    if (matEq(oLo, oMid)) { lo = mid; oLo = oMid; } else { hi = mid; oHi = oMid; } }
+  return z.slice(lo + 1);
+}
+function trimCounterexample(cache, hyp, z) {
+  const target = cache.trace(z), ours = traceOf(hyp, z);
+  const k = target.findIndex((t, i) => !matEq(t, ours[i]));
+  if (k < 0) throw new Error("not a counterexample");
+  const prefix = z.slice(0, k - 1);
+  cache.recordPrefix(prefix, target);
+  return prefix;
+}
+
+/* --- learner --- */
+function crowdedSubspace(spans, n, d) {
+  const byDim = Array.from({ length: d + 1 }, () => []);
+  const push = (arr, S) => { if (!arr.some(x => x.key() === S.key())) arr.push(S); };
+  for (const S of spans) if (S.dim <= d) push(byDim[S.dim], S);
+  for (let k = 1; k <= d; k++) {
+    if (spans.length <= n ** (k - 1)) return null;
+    for (const G of byDim[k].slice()) {
+      const inside = spans.map((S, i) => [i, S]).filter(([_, S]) => S.le(G)).map(([i]) => i);
+      if (k >= 2 && inside.length > n ** (k - 1)) return { G, inside };
+      for (const S of spans) if (!S.le(G)) { const H = G.add(S); if (H.dim <= d) push(byDim[H.dim], H); }
+    }
+  }
+  return null;
+}
+function findUnionInfo(out, Q, n) {
+  const found = crowdedSubspace(Q.map(P => out.colspan(P)), n, out.dim);
+  if (!found) return null;
+  const P_G = unionSets(found.inside.map(i => Q[i]), out.events);
+  if (!out.colspan(P_G).eq(found.G)) throw new Error("union does not span G");
+  return { set: P_G, dim: found.G.dim, count: found.inside.length };
+}
+const findMissingSuffix = (out, Q) => { for (const P of Q) { const s = out.missingSuffix(P); if (s) return s; } return null; };
+function findUnclosed(out, Q) {
+  for (const P of Q) for (const a of out.events) if (!candidates(out, Q, P, a).length) return extend(P, [a]);
+  return null;
+}
+function learn(teacher, opts = {}) {
+  const cache = new TraceCache(teacher.membership.bind(teacher), teacher.events.slice(), teacher.dim);
+  const d = teacher.dim;
+  let out = new Outputs(cache, [EPS]), n = 1, Q = [INITIAL];
+  let eqQueries = 0; const steps = {}, log = [];
+  const snap = (step, detail, extra = {}) => log.push(Object.assign(
+    { step, detail, n, Q: JSON.parse(JSON.stringify(Q)), T: JSON.parse(JSON.stringify(out.T)),
+      mq: cache.queries, eq: eqQueries,
+      trans: Q.map(P => teacher.events.map(a =>
+        candidates(out, Q, P, a).map(P1 => Q.findIndex(Qj => wsKey(Qj) === wsKey(P1)))) ) },
+    extra));
+  while (true) {
+    let u = null, s = null, Pa = null;
+    if (Q.some(P => !out.isConsistent(P))) {
+      steps.Check = (steps.Check || 0) + 1;
+      snap("Check", `some P in Q is T-inconsistent — n ${n} → ${n + 1}, Q reset`);
+      n++; Q = [INITIAL];
+    } else if ((u = findUnionInfo(out, Q, n))) {
+      steps.Union = (steps.Union || 0) + 1;
+      snap("Union", `subspace of dim ${u.dim} contains ${u.count} sets (> n^(k−1)) — insert union P_G`, { union: u });
+      Q = insert(out, Q, u.set);
+    } else if (Q.length > n ** d) {
+      steps.Size = (steps.Size || 0) + 1;
+      snap("Size", `|Q| = ${Q.length} > n^d = ${n ** d} — n ${n} → ${n + 1}, Q reset`);
+      n++; Q = [INITIAL];
+    } else if ((s = findMissingSuffix(out, Q))) {
+      steps.Suffix = (steps.Suffix || 0) + 1;
+      snap("Suffix", `missing suffix ${fmtWord(s)} — add to T, Q reset`, { suffix: s });
+      out = new Outputs(cache, out.T.concat([s])); Q = [INITIAL];
+    } else if ((Pa = findUnclosed(out, Q))) {
+      steps.Close = (steps.Close || 0) + 1;
+      snap("Close", `no candidate for (P, a) — insert Pa`, { inserted: Pa });
+      Q = insert(out, Q, Pa);
+    } else {
+      steps.Query = (steps.Query || 0) + 1;
+      const hyp = hypothesis(out, Q);
+      const z = teacher.equivalence(hyp); eqQueries++;
+      if (z === null) {
+        snap("Query", `equivalence query — YES. Hypothesis with ${Q.length} modes is correct.`, { hyp, accepted: true });
+        return { hypothesis: hyp, equivalence_queries: eqQueries, membership_queries: cache.queries,
+                 suffixes: out.T, mode_bound: n, steps, log };
+      }
+      const t = findSuffix(out, hyp, trimCounterexample(cache, hyp, z));
+      snap("Query", `equivalence query — counterexample ${fmtWord(z)}; suffix ${fmtWord(t)} added to T, Q reset`,
+           { hyp, counterexample: z, suffix: t });
+      out = new Outputs(cache, out.T.concat([t])); Q = [INITIAL];
+    }
+  }
+}
+
+/* --- teacher (ExactTeacher: shortest counterexamples, span-pruned BFS) --- */
+class ExactTeacher {
+  constructor(target) { this.target = target; this.eq_count = 0; this.mq_count = 0; }
+  get events() { return this.target.events; }
+  get dim() { return this.target.dim; }
+  membership(w) { this.mq_count++; return traceOf(this.target, w); }
+  equivalence(hyp) {
+    this.eq_count++;
+    const tgt = this.target, d = this.dim;
+    const tModes = tgt.modes.slice().sort((a, b) => String(a).localeCompare(String(b)));
+    const hModes = hyp.modes.slice().sort((a, b) => modeKey(a).localeCompare(modeKey(b)));
+    const index = new Map();
+    tModes.forEach((q, i) => index.set('t:' + modeKey(q), i));
+    hModes.forEach((q, i) => index.set('h:' + modeKey(q), index.size));
+    const size = d * index.size;
+    const state = (qt, preT, qh, preH) => {
+      const z = zerosM(size, d);
+      const i = index.get('t:' + modeKey(qt)) * d, j = index.get('h:' + modeKey(qh)) * d;
+      for (let r = 0; r < d; r++) { z[i + r] = preT[r].slice(); z[j + r] = preH[r].slice(); }
+      return z;
+    };
+    let basis = zerosM(size, 0);
+    let layer = [{ w: [], qt: tgt.initial, preT: eye(d), qh: hyp.initial, preH: eye(d) }];
+    while (layer.length) {
+      const next = [];
+      for (const { w, qt, preT, qh, preH } of layer) {
+        const postT = matMul(tgt.gamma.get(modeKey(qt)), preT);
+        const postH = matMul(hyp.gamma.get(modeKey(qh)), preH);
+        if (!matEq(postT, postH)) return w;
+        const extended = hstack(basis, state(qt, preT, qh, preH));
+        if (rankOf(extended) === rankOf(basis)) continue;
+        basis = extended;
+        for (const a of this.events) next.push({
+          w: w.concat([a]),
+          qt: tgt.delta.get(modeKey(qt) + '\x00' + a),
+          preT: postT,
+          qh: hyp.delta.get(modeKey(qh) + '\x00' + a),
+          preH: postH });
+      }
+      layer = next;
+    }
+    return null;
+  }
+}
+
+/* --- examples (ports of lumos.examples) --- */
+function runningExample() {
+  return makeSystem(['q0', 'q1'], 'q0', ['a', 'b'],
+    { 'q0\x00a': 'q1', 'q0\x00b': 'q0', 'q1\x00a': 'q1', 'q1\x00b': 'q0' },
+    { q0: matRows([[1, 0], [0, 0]]), q1: matRows([[1, 0], [0, 2]]) }, 2);
+}
+function oneModeExample() {
+  return makeSystem(['q0'], 'q0', ['a', 'b'],
+    { 'q0\x00a': 'q0', 'q0\x00b': 'q0' }, { q0: matRows([[1, 0], [0, 0]]) }, 2);
+}
+function shearExample() {
+  return makeSystem([0, 1], 0, ['a'],
+    { '0\x00a': 1, '1\x00a': 1 },
+    { 0: matRows([[1, 0], [0, 0]]), 1: matRows([[1, 0], [1, 1]]) }, 2);
+}
+function counterExample(n) {
+  const delta = {}, gamma = {};
+  for (let q = 0; q < n; q++) {
+    delta[q + '\x00a'] = (q + 1) % n;
+    gamma[q] = q === n - 1 ? matRows([[2, 0], [0, 2]]) : matRows([[1, 0], [0, 1]]);
+  }
+  return makeSystem(Array.from({ length: n }, (_, i) => i), 0, ['a'], delta, gamma, 2);
+}
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function randomSystem(n, d, k, seed, { singular = false } = {}) {
+  const rng = mulberry32(seed);
+  const events = 'abcdefgh'.slice(0, k).split('');
+  const mats = [];
+  for (let i = 0; i < 2; i++) {
+    const m = Array.from({ length: d }, () => Array.from({ length: d }, () => Math.floor(rng() * 5) - 2));
+    if (singular && i === 0) m.forEach(r => r[0] = 0);
+    mats.push(matRows(m));
+  }
+  const delta = {}, gamma = {};
+  for (let q = 0; q < n; q++) {
+    gamma[q] = mats[Math.floor(rng() * 2)];
+    for (const a of events) delta[q + '\x00' + a] = Math.floor(rng() * n);
+  }
+  return makeSystem(Array.from({ length: n }, (_, i) => i), 0, events, delta, gamma, d);
+}
+function makeRandomLevel(n, seed) {
+  for (let s = seed; s < seed + 200; s++) {
+    const sys = randomSystem(n, 2, 2, s, { singular: s % 3 === 2 });
+    try { const r = learn(new ExactTeacher(sys));
+      if (r.equivalence_queries <= 5 && r.membership_queries <= 80) return { system: sys, seed: s, result: r };
+    } catch (e) { /* try next seed */ }
+  }
+  throw new Error("no learnable random system found");
+}
+const fmtWord = (w) => w.length ? w.join('') : 'ε';
+const fmtSet = (P) => '{' + P.map(fmtWord).join(', ') + '}';
+</script>
+
+<script>
+/* ============================ UI ============================ */
+const $ = (id) => document.getElementById(id);
+const state = { level: 'running', target: null, mq: 0, eq: 0, cheated: false, cheatRevealed: false, won: false,
+                word: [], algo: null, algoIdx: -1, algoTimer: null };
+
+function levelInfo(id) {
+  switch (id) {
+    case 'running': return { name: 'Running example', make: () => runningExample() };
+    case 'one': return { name: 'One-mode trick', make: () => oneModeExample() };
+    case 'shear': return { name: 'Shear', make: () => shearExample() };
+    case 'counter3': return { name: 'Counter of 3', make: () => counterExample(3) };
+    case 'counter4': return { name: 'Counter of 4', make: () => counterExample(4) };
+    case 'counter5': return { name: 'Counter of 5', make: () => counterExample(5) };
+    case 'random': return { name: 'Random (4 modes)', make: () => makeRandomLevel(4, Math.floor(Math.random() * 1e9)).system };
+    case 'random3': return { name: 'Random (5 modes)', make: () => makeRandomLevel(5, Math.floor(Math.random() * 1e9)).system };
+  }
+}
+function matHTML(m) {
+  return '<table class="mat">' + m.map(r => '<tr>' + r.map(x => `<td>${x}</td>`).join('') + '</tr>').join('') + '</table>';
+}
+function traceHTML(trace) {
+  return '<div class="traces">' + trace.map((m, i) =>
+    `<div class="trace"><div class="lab">X${i}${i === trace.length - 2 ? ' &middot; Prev' : ''}${i === trace.length - 1 ? ' &middot; Last' : ''}</div>${matHTML(m)}</div>`).join('') + '</div>';
+}
+/* --- DFA-like automaton diagrams (SVG) --- */
+let diagramUid = 0;
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const matText = (m) => m.map(r => r.map(x => x.toString()).join(' ')).join('  /  ');
+function wrapLabel(s) {
+  if (s.length <= 14) return [s];
+  const parts = s.split(/,\s*/);
+  if (parts.length > 1) {
+    const half = Math.ceil(parts.length / 2);
+    return [parts.slice(0, half).join(', '), parts.slice(half).join(', ')];
+  }
+  const mid = Math.ceil(s.length / 2);
+  return [s.slice(0, mid), s.slice(mid)];
+}
+/* modes: array of mode keys (identity via === or JSON). deltaGet(srcKey, a) -> dstKey | null.
+   gammaGet(key) -> matrix | null. labelGet(key) -> string. highlight: Set of "src\0a\0dst".
+   ambiguous: Set of "src\0a\0dst" drawn dashed. */
+function diagramSVG(modes, initial, events, deltaGet, gammaGet, labelGet, opts = {}) {
+  const uid = ++diagramUid, n = modes.length;
+  if (!n) return '';
+  const W = 680, H = n === 1 ? 300 : 560, cx = W / 2, cy = H / 2;
+  const R = n === 1 ? 0 : Math.min(215, 130 + n * 18);
+  const nr = n <= 2 ? 56 : 48;
+  const pos = modes.map((_, i) => {
+    const ang = -Math.PI / 2 + i * 2 * Math.PI / n;
+    return { x: cx + R * Math.cos(ang), y: cy + R * Math.sin(ang), ang };
+  });
+  const idxOf = (k) => modes.findIndex(m => m === k || JSON.stringify(m) === JSON.stringify(k));
+  const hl = opts.highlight || new Set(), amb = opts.ambiguous || new Set();
+  const key3 = (s, a, d) => s + '\x00' + a + '\x00' + d;
+  let edges = '';
+  const drawn = new Set();
+  // Lane assignment: edges sharing an unordered node pair get distinct curve offsets.
+  const pairLanes = new Map();
+  for (let si = 0; si < n; si++) for (const a of events) {
+    const dst = deltaGet(modes[si], a);
+    if (dst == null) continue;
+    const di = idxOf(dst);
+    if (di < 0 || di === si) continue;
+    const pk = Math.min(si, di) + '|' + Math.max(si, di);
+    if (!pairLanes.has(pk)) pairLanes.set(pk, []);
+    pairLanes.get(pk).push(si + '|' + a + '|' + di);
+  }
+  const selfLoops = modes.map((_, si) => events.filter(a => {
+    const dst = deltaGet(modes[si], a);
+    return dst != null && idxOf(dst) === si;
+  }));
+  const initIdx = idxOf(initial);
+  for (let si = 0; si < n; si++) for (const a of events) {
+    const dst = deltaGet(modes[si], a);
+    if (dst == null) continue;
+    const di = idxOf(dst); if (di < 0) continue;
+    const id = si + '|' + a + '|' + di; if (drawn.has(id)) continue; drawn.add(id);
+    const s = pos[si], d = pos[di];
+    const isHl = hl.has(key3(si, a, di)) || hl.has(key3(modes[si], a, modes[di]));
+    const isAmb = amb.has(key3(si, a, di)) || amb.has(key3(modes[si], a, modes[di]));
+    const stroke = isHl ? '#f6c244' : isAmb ? '#9fb0bd' : '#7fb069';
+    const sw = isHl ? 3.2 : 2;
+    const dash = isAmb ? ' stroke-dasharray="6 5"' : '';
+    const label = isAmb ? a + '?' : a;
+    let path, lx, ly;
+    if (si === di) {
+      const loops = selfLoops[si], j = loops.indexOf(a), cnt = loops.length;
+      const theta = s.ang + (si === initIdx ? 0.75 : 0) + j * 2 * Math.PI / cnt;
+      const half = 0.48, ox = Math.cos(theta), oy = Math.sin(theta);
+      const x1 = s.x + nr * Math.cos(theta - half), y1 = s.y + nr * Math.sin(theta - half);
+      const x2 = s.x + nr * Math.cos(theta + half), y2 = s.y + nr * Math.sin(theta + half);
+      const c1x = x1 + ox * 52 - oy * 14, c1y = y1 + oy * 52 + ox * 14;
+      const c2x = x2 + ox * 52 + oy * 14, c2y = y2 + oy * 52 - ox * 14;
+      path = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      lx = s.x + ox * (nr + 58); ly = s.y + oy * (nr + 58);
+    } else {
+      const dx = d.x - s.x, dy = d.y - s.y, dist = Math.hypot(dx, dy);
+      const ux = dx / dist, uy = dy / dist;
+      const x1 = s.x + ux * (nr + 3), y1 = s.y + uy * (nr + 3);
+      const x2 = d.x - ux * (nr + 6), y2 = d.y - uy * (nr + 6);
+      const pk = Math.min(si, di) + '|' + Math.max(si, di);
+      const lanes = pairLanes.get(pk) || [id];
+      const curve = (lanes.indexOf(id) - (lanes.length - 1) / 2) * 34;
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      const qx = mx - uy * curve, qy = my + ux * curve;
+      path = curve ? `M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${qx.toFixed(1)} ${qy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`
+                   : `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      lx = 0.25 * x1 + 0.5 * qx + 0.25 * x2; ly = 0.25 * y1 + 0.5 * qy + 0.25 * y2;
+      if (curve) { lx += -uy * 8; ly += ux * 8; }
+    }
+    edges += `<path d="${path}" fill="none" stroke="${stroke}" stroke-width="${sw}"${dash} marker-end="url(#arr-${uid})"/>` +
+             `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="17" font-weight="700" fill="${isHl ? '#f6c244' : '#eef2f5'}">${esc(label)}</text>`;
+  }
+  let nodes = '';
+  const ii = idxOf(initial);
+  if (ii >= 0) {
+    const p = pos[ii], dx = Math.cos(p.ang), dy = Math.sin(p.ang);
+    const x1 = p.x + dx * (nr + 30), y1 = p.y + dy * (nr + 30);
+    const x2 = p.x + dx * (nr + 3), y2 = p.y + dy * (nr + 3);
+    nodes += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#f6c244" stroke-width="2.5" marker-end="url(#arr-${uid})"/>` +
+             `<text x="${(p.x + dx * (nr + 44)).toFixed(1)}" y="${(p.y + dy * (nr + 44)).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="13" fill="#f6c244">start</text>`;
+  }
+  modes.forEach((m, i) => {
+    const p = pos[i], lines = wrapLabel(labelGet(m)), g = gammaGet(m);
+    const isHlNode = opts.highlightNodes && opts.highlightNodes.has(i);
+    let y = p.y - (lines.length === 1 ? 14 : 26);
+    const texts = lines.map((ln, k) => {
+      const t = `<text x="${p.x.toFixed(1)}" y="${(y + k * 17).toFixed(1)}" text-anchor="middle" font-size="${ln.length > 12 ? 13 : 16}" font-weight="700" fill="#eef2f5">${esc(ln)}</text>`;
+      y += 0; return t;
+    }).join('');
+    let gamma = '';
+    if (g) {
+      const gl = g.map(r => r.map(x => x.toString()).join(' '));
+      gamma = gl.map((ln, k) => `<text x="${p.x.toFixed(1)}" y="${(p.y + 12 + k * 15).toFixed(1)}" text-anchor="middle" font-size="12.5" font-family="ui-monospace,Menlo,Consolas,monospace" fill="#f6c244">γ ${esc(ln)}</text>`).join('');
+    }
+    nodes += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${nr}" fill="#222c36" stroke="${isHlNode ? '#f6c244' : '#7fb069'}" stroke-width="${isHlNode ? 3.5 : 2.5}"/>${texts}${gamma}`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Automaton diagram">
+    <defs><marker id="arr-${uid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7fb069"/></marker></defs>
+    <g>${edges}${nodes}</g></svg>`;
+}
+function diagramBlock(svg, caption) {
+  return `<div class="diagram-wrap">${svg}<div class="diagram-cap">${caption}</div></div>`;
+}
+/* Read the player's hypothesis form; returns null if any entry is invalid. */
+function readHypForm() {
+  if (!state.target || !$('hypForm').children.length) return null;
+  const n = Number($('hypModes').value);
+  const initial = 'q' + $('hypInitial').value;
+  const modes = Array.from({ length: n }, (_, i) => 'q' + i);
+  const delta = {}, gamma = {};
+  try {
+    for (let i = 0; i < n; i++) {
+      gamma['q' + i] = matRows([[parseFrac($(`g-${i}-0-0`).value), parseFrac($(`g-${i}-0-1`).value)],
+                                 [parseFrac($(`g-${i}-1-0`).value), parseFrac($(`g-${i}-1-1`).value)]]);
+      for (const a of state.target.events) delta['q' + i + '\x00' + a] = 'q' + $('d-' + i + '-' + a).value;
+    }
+  } catch (e) { return null; }
+  return { modes, initial, events: state.target.events, delta, gamma };
+}
+function renderPlayerDiagram() {
+  const el = $('hypDiagram'); if (!el) return;
+  const h = readHypForm();
+  if (!h) { el.innerHTML = ''; return; }
+  const hl = new Set(), hlNodes = new Set();
+  let q = h.initial; hlNodes.add(h.modes.indexOf(q));
+  for (const a of state.word) {
+    const next = h.delta[q + '\x00' + a];
+    if (next == null) break;
+    hl.add(h.modes.indexOf(q) + '\x00' + a + '\x00' + h.modes.indexOf(next));
+    q = next; hlNodes.add(h.modes.indexOf(q));
+  }
+  el.innerHTML = diagramBlock(
+    diagramSVG(h.modes, h.initial, h.events,
+      (m, a) => h.delta[m + '\x00' + a], (m) => h.gamma[m], (m) => m,
+      { highlight: hl, highlightNodes: state.word.length ? hlNodes : null }),
+    state.word.length ? `Your hypothesis — highlighted path for w = ${esc(state.word.join(''))}.`
+                      : 'Your hypothesis, as entered in the form above.');
+}
+function renderHypDiagram(el, hyp, opts = {}) {
+  const hl = new Set();
+  if (opts.path) {
+    const seq = hypModes(hyp, opts.path);
+    for (let i = 0; i + 1 < seq.length; i++)
+      hl.add(hyp.modes.findIndex(m => wsKey(m) === wsKey(seq[i])) + '\x00' + opts.path[i] + '\x00' +
+             hyp.modes.findIndex(m => wsKey(m) === wsKey(seq[i + 1])));
+  }
+  el.innerHTML = diagramBlock(
+    diagramSVG(hyp.modes, hyp.initial, hyp.events,
+      (m, a) => hyp.delta.get(modeKey(m) + '\x00' + a),
+      (m) => hyp.gamma.get(modeKey(m)),
+      (m) => fmtSet(m), { highlight: hl }),
+    opts.caption || 'Learner hypothesis — modes are sets of words; γ is the min-norm matrix for the set.');
+}
+function renderQDiagram(el, e) {
+  const amb = new Set();
+  const events = state.target ? state.target.events : [];
+  (e.trans || []).forEach((row, si) => row.forEach((cands, ai) => {
+    if (cands.length > 1) cands.forEach(di => amb.add(si + '\x00' + events[ai] + '\x00' + di));
+  }));
+  el.innerHTML = diagramBlock(
+    diagramSVG(e.Q, INITIAL, state.target ? state.target.events : [], (m, a) => {
+        const si = e.Q.findIndex(P => wsKey(P) === wsKey(m));
+        const ai = (state.target ? state.target.events : []).indexOf(a);
+        const c = (e.trans || [])[si] && (e.trans || [])[si][ai];
+        return c && c.length ? e.Q[c[0]] : null;
+      }, () => null, (m) => fmtSet(m), { ambiguous: amb }),
+    'Current Q — candidate δ edges (dashed a? = several candidates, first one shown; no γ yet until a Query step).');
+}
+
+function updateScore() {
+  $('mqCount').textContent = state.mq; $('eqCount').textContent = state.eq;
+  $('cheatFlag').textContent = state.cheated ? 'YES — tainted' : 'no';
+}
+function setStatus(html) { $('status').innerHTML = html; }
+
+function newGame(id) {
+  state.level = id; state.mq = 0; state.eq = 0; state.cheated = false; state.cheatRevealed = false; state.won = false;
+  $('cheatBtn').textContent = 'CHEAT: reveal hidden system'; $('cheatBtn').setAttribute('aria-pressed', 'false');
+  state.word = []; state.algo = null; state.algoIdx = -1; stopPlay();
+  state.target = levelInfo(id).make();
+  $('levelInfo').textContent = `${levelInfo(id).name} — a fresh hidden system. Good luck.`;
+  $('dimInfo').textContent = `d = ${state.target.dim}`;
+  $('alphaInfo').textContent = `Σ = {${state.target.events.join(', ')}}`;
+  $('mqLog').innerHTML = '<div class="muted">No membership queries yet.</div>';
+  $('mqResult').innerHTML = ''; $('eqResult').innerHTML = ''; $('winBox').innerHTML = '';
+  $('cheatBox').innerHTML = ''; $('algoLog').innerHTML = '<div class="muted">Press “Run learner”, then Step or Play.</div>';
+  $('algoState').innerHTML = ''; $('algoHyp').innerHTML = ''; $('algoDiagram').innerHTML = '';
+  $('hypDiagram').innerHTML = ''; $('cheatDiagram').innerHTML = '';
+  buildWordKeys(); renderWord(); buildHypForm(); renderPlayerDiagram();
+  setStatus('Make your first query.'); updateScore();
+}
+function buildWordKeys() {
+  $('wordKeys').innerHTML = state.target.events.map(a =>
+    `<button class="keybtn" data-a="${a}">${a}</button>`).join('') +
+    '<button class="keybtn" data-a="␣">⌫</button>';
+  $('wordKeys').querySelectorAll('button').forEach(b => b.onclick = () => {
+    if (b.dataset.a === '␣') state.word.pop(); else state.word.push(b.dataset.a);
+    renderWord();
+  });
+}
+function renderWord() { $('wordBox').textContent = state.word.length ? state.word.join('') : 'ε'; renderPlayerDiagram(); }
+
+$('mqBtn').onclick = () => {
+  if (state.won) return;
+  const w = state.word.slice();
+  const trace = traceOf(state.target, w);
+  state.mq++;
+  $('mqResult').innerHTML = `<p class="small">MQ(${fmtWord(w)}) — trace:</p>${traceHTML(trace)}`;
+  const log = $('mqLog');
+  if (log.querySelector('.muted')) log.innerHTML = '';
+  log.insertAdjacentHTML('afterbegin',
+    `<div class="entry"><span class="badge">MQ</span> ${fmtWord(w)} &rarr; trace of length ${trace.length} (last two matrices are Prev and Last) &middot; total MQ ${state.mq}</div>`);
+  setStatus(`MQ(${fmtWord(w)}) answered. Last two matrices are Prev and Last.`);
+  updateScore();
+};
+$('mqClear').onclick = () => { state.word = []; renderWord(); };
+
+function buildHypForm() {
+  const n = Number($('hypModes').value);
+  const init = $('hypInitial');
+  init.innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i}">q${i}</option>`).join('');
+  const form = $('hypForm');
+  form.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const div = document.createElement('div');
+    div.className = 'modeblock';
+    div.innerHTML = `<h4>Mode q${i}</h4>
+      <div class="grid2"><span class="muted small">γ(q${i})</span>
+      ${[0, 1].map(r => [0, 1].map(c =>
+        `<input type="text" id="g-${i}-${r}-${c}" value="${i === 0 && r === 0 && c === 0 ? '1' : '0'}"
+                 aria-label="gamma q${i} row ${r} col ${c}">`).join('')).join('')}
+      </div>
+      <div class="delta-grid"><span class="muted small">δ(q${i}, ·)</span>
+      ${state.target.events.map(a => `<label class="small">${a} →</label>
+        <select id="d-${i}-${a}">${Array.from({ length: n }, (_, j) => `<option value="${j}">q${j}</option>`).join('')}</select>`).join('')}
+      </div>`;
+    form.appendChild(div);
+  }
+  renderPlayerDiagram();
+}
+$('hypModes').onchange = buildHypForm;
+$('hypInitial').onchange = renderPlayerDiagram;
+$('hypForm').addEventListener('input', renderPlayerDiagram);
+$('hypForm').addEventListener('change', renderPlayerDiagram);
+
+$('eqBtn').onclick = () => {
+  if (state.won) return;
+  const n = Number($('hypModes').value);
+  const initial = 'q' + $('hypInitial').value;
+  const delta = {}, gamma = {};
+  try {
+    for (let i = 0; i < n; i++) {
+      gamma['q' + i] = matRows([[parseFrac($(`g-${i}-0-0`).value), parseFrac($(`g-${i}-0-1`).value)],
+                                  [parseFrac($(`g-${i}-1-0`).value), parseFrac($(`g-${i}-1-1`).value)]]);
+      for (const a of state.target.events) delta['q' + i + '\x00' + a] = 'q' + $('d-' + i + '-' + a).value;
+    }
+  } catch (e) {
+    $('eqResult').innerHTML = `<p class="small" style="color:var(--red)">Invalid matrix entry: ${e.message}. Use integers or fractions like 3/2.</p>`;
+    return;
+  }
+  const hyp = makeSystem(Array.from({ length: n }, (_, i) => 'q' + i), initial, state.target.events, delta, gamma, state.target.dim);
+  renderPlayerDiagram();
+  const teacher = new ExactTeacher(state.target);
+  const z = teacher.equivalence(hyp);
+  state.eq++;
+  if (z === null) {
+    state.won = true;
+    $('winBox').innerHTML = `<div class="win"><strong>✓ Correct!</strong> Your system realizes the same language.
+      MQ ${state.mq}, EQ ${state.eq}${state.cheated ? ' — <em>but you cheated, so this win is tainted.</em>' : ' — clean win.'}</div>`;
+    setStatus('Equivalence: YES. You learned the hidden system.');
+  } else {
+    $('eqResult').innerHTML = `<p class="small">Counterexample: <strong class="mono">${fmtWord(z)}</strong> — your system and the hidden one give different traces on this word. Try MQ(${fmtWord(z)}) to see what the hidden system does.</p>`;
+    setStatus(`Equivalence: NO — counterexample ${fmtWord(z)}.`);
+  }
+  updateScore();
+};
+
+function setCheatBtn() {
+  $('cheatBtn').textContent = state.cheatRevealed ? 'HIDE cheat reveal' : 'CHEAT: reveal hidden system';
+  $('cheatBtn').setAttribute('aria-pressed', String(state.cheatRevealed));
+}
+function renderCheatReveal() {
+  const t = state.target;
+  const rows = t.modes.map(q => {
+    const g = t.gamma.get(modeKey(q));
+    const d = t.events.map(a => `${a}→${t.delta.get(modeKey(q) + '\x00' + a)}`).join('  ');
+    return `<tr><td class="mono">${q}${q === t.initial ? ' (initial)' : ''}</td>
+      <td>${matHTML(g)}</td><td class="mono">${d}</td></tr>`;
+  }).join('');
+  $('cheatBox').innerHTML = `<div class="cheatbox"><strong style="color:var(--red)">CHEAT REVEALED</strong> — hidden system (d=${t.dim}, Σ={${t.events.join(', ')}}):
+    <table style="border-collapse:collapse;margin-top:8px">${rows}</table>
+    <p class="small muted">Your win, if any, is now tainted. Hiding this reveal does not undo the taint.</p></div>`;
+  $('cheatDiagram').innerHTML = diagramBlock(
+    diagramSVG(t.modes, t.initial, t.events,
+      (m, a) => t.delta.get(modeKey(m) + '\x00' + a),
+      (m) => t.gamma.get(modeKey(m)), (m) => String(m)),
+    'CHEAT — DFA-like view of the hidden system: nodes are modes, arrows are δ, γ under each node.');
+}
+$('cheatBtn').onclick = () => {
+  if (!state.target) return;
+  state.cheatRevealed = !state.cheatRevealed;
+  if (state.cheatRevealed) {
+    state.cheated = true; // permanent: once seen, the win stays tainted even if hidden again
+    renderCheatReveal();
+    setStatus('You cheated: the hidden system is revealed.');
+  } else {
+    $('cheatBox').innerHTML = ''; $('cheatDiagram').innerHTML = '';
+    setStatus('Cheat hidden. Your win is still tainted — you saw the hidden system.');
+  }
+  setCheatBtn(); updateScore();
+};
+
+/* --- algorithm watcher --- */
+function stopPlay() { if (state.algoTimer) { clearInterval(state.algoTimer); state.algoTimer = null; $('playAlgo').textContent = 'Play'; } }
+function showAlgoEntry(idx) {
+  const e = state.algo.log[idx];
+  if (!e) return;
+  $('algoState').innerHTML = `<span class="badge">${e.step}</span> step ${idx + 1} / ${state.algo.log.length} &nbsp;·&nbsp;
+    n = ${e.n} &nbsp;·&nbsp; |Q| = ${e.Q.length} &nbsp;·&nbsp; T = [${e.T.map(fmtWord).join(', ')}] &nbsp;·&nbsp;
+    MQ ${e.mq} &nbsp;·&nbsp; EQ ${e.eq}<br><span class="small">${e.detail}</span>
+    <br><span class="small mono">Q = ${e.Q.map(fmtSet).join('  ')}</span>`;
+  $('algoHyp').innerHTML = '';
+  if (e.hyp) {
+    const h = e.hyp;
+    $('algoHyp').innerHTML = `<h3 class="small">Hypothesis at this Query (${h.modes.length} modes)</h3>` +
+      h.modes.map(P => {
+        const d = h.events.map(a => `${a}→${fmtSet(h.delta.get(modeKey(P) + '\x00' + a))}`).join('  ');
+        return `<div class="small mono">${fmtSet(P)} &nbsp; γ = ${JSON.stringify(h.gamma.get(modeKey(P)).map(r => r.map(x => x.toString())))} &nbsp; δ: ${d}</div>`;
+      }).join('') +
+      (e.accepted ? '<p class="small" style="color:var(--accent2)">Accepted: same language.</p>' :
+        `<p class="small">Counterexample <span class="mono">${fmtWord(e.counterexample)}</span>; new suffix <span class="mono">${fmtWord(e.suffix)}</span> added to T.</p>`);
+    renderHypDiagram($('algoDiagram'), h,
+      { path: e.counterexample || null,
+        caption: e.counterexample
+          ? `Hypothesis at this Query — highlighted path is the counterexample ${fmtWord(e.counterexample)}.`
+          : 'Hypothesis at this Query — accepted: same language.' });
+  } else {
+    renderQDiagram($('algoDiagram'), e);
+  }
+  const log = $('algoLog');
+  log.insertAdjacentHTML('beforeend',
+    `<div class="entry"><span class="badge">${e.step}</span> ${e.detail} &nbsp;<span class="muted">(n=${e.n}, MQ=${e.mq}, EQ=${e.eq})</span></div>`);
+  log.scrollTop = log.scrollHeight;
+}
+$('runAlgo').onclick = () => {
+  stopPlay();
+  state.algo = learn(new ExactTeacher(state.target));
+  state.algoIdx = -1;
+  $('algoLog').innerHTML = '';
+  $('algoState').innerHTML = `Learner finished: ${state.algo.equivalence_queries} EQ, ${state.algo.membership_queries} MQ, mode bound n=${state.algo.mode_bound}, T=[${state.algo.suffixes.map(fmtWord).join(', ')}], steps ${JSON.stringify(state.algo.steps)}. Press Step or Play.`;
+  $('algoHyp').innerHTML = ''; $('algoDiagram').innerHTML = '';
+};
+$('stepAlgo').onclick = () => {
+  if (!state.algo) { $('runAlgo').click(); }
+  if (state.algoIdx + 1 < state.algo.log.length) { state.algoIdx++; showAlgoEntry(state.algoIdx); }
+  else setStatus('Algorithm finished — hypothesis accepted.');
+};
+$('playAlgo').onclick = () => {
+  if (!state.algo) $('runAlgo').click();
+  if (state.algoTimer) { stopPlay(); return; }
+  $('playAlgo').textContent = 'Pause';
+  state.algoTimer = setInterval(() => {
+    if (state.algoIdx + 1 >= state.algo.log.length) { stopPlay(); setStatus('Algorithm finished — hypothesis accepted.'); return; }
+    state.algoIdx++; showAlgoEntry(state.algoIdx);
+  }, 1100);
+};
+$('algoReset').onclick = () => { stopPlay(); state.algo = null; state.algoIdx = -1;
+  $('algoLog').innerHTML = '<div class="muted">Press “Run learner”, then Step or Play.</div>';
+  $('algoState').innerHTML = ''; $('algoHyp').innerHTML = ''; $('algoDiagram').innerHTML = ''; };
+$('newBtn').onclick = () => newGame($('levelSel').value);
+$('levelSel').onchange = () => newGame($('levelSel').value);
+
+newGame('running');
+</script>
+</body>
+</html>

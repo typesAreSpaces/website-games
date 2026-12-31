@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Graph Duel</title>
+<script>
+  // Same source of truth as the rest of the site: the "theme" key set by its
+  // light/dark toggle, otherwise the system preference.
+  (() => {
+    const dark = matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      let theme = null;
+      try { theme = localStorage.getItem('theme'); } catch {}
+      document.documentElement.dataset.theme = theme || (dark.matches ? 'dark' : 'light');
+    };
+    apply();
+    dark.addEventListener('change', apply);
+    addEventListener('storage', apply);
+  })();
+</script>
+<link rel="icon" type="image/svg+xml" href="../../images/J.svg">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<header>
+  <h1>Graph Duel</h1>
+  <p>Move your pieces along the graph and reach the opponent's home vertex first. Play a friend or the computer.</p>
+</header>
+
+<main>
+  <section class="board-wrap" aria-label="Game board">
+    <div class="status" id="status" aria-live="polite">Player 1 to move</div>
+    <svg id="board" role="group" aria-label="Board"></svg>
+    <div class="controls">
+      <button id="restartBtn" class="primary">Restart</button>
+      <button id="undoBtn">Undo</button>
+      <button id="backBtn" aria-label="View previous position">&larr; Back</button>
+      <button id="forwardBtn" aria-label="View next position">Forward &rarr;</button>
+      <button id="flipBtn">Flip board</button>
+      <button id="hintBtn">Hint</button>
+      <button id="resignBtn">Resign</button>
+    </div>
+  </section>
+
+  <aside class="side">
+    <fieldset>
+      <legend>Game setup</legend>
+      <div class="row"><label for="map">Map</label><select id="map"></select></div>
+      <div class="row"><label for="mode">Opponent</label>
+        <select id="mode">
+          <option value="computer" selected>Computer</option>
+          <option value="human">2 players, one screen</option>
+          <option value="invite">Invite (online)</option>
+        </select></div>
+      <div class="row"><label for="difficulty">Difficulty</label>
+        <select id="difficulty">
+          <option value="easy">Easy</option>
+          <option value="medium" selected>Medium</option>
+          <option value="hard">Hard</option>
+        </select></div>
+      <div class="row"><label for="side">Play as</label>
+        <select id="side">
+          <option value="1" selected>Player 1 (moves first)</option>
+          <option value="2">Player 2</option>
+        </select></div>
+    </fieldset>
+
+    <div class="card" id="inviteCard" hidden>
+      <h2>Invite a friend</h2>
+      <p class="muted">Choose a map, then create an invite. You are Player 1; whoever opens the link joins as Player 2. An invite expires after 24 hours without a move.</p>
+      <div class="row">
+        <button id="createInviteBtn" class="primary">Create invite</button>
+        <button id="copyInviteBtn" disabled>Copy share link</button>
+      </div>
+      <input id="shareLink" type="text" readonly aria-label="Share link" placeholder="No invite yet">
+      <div class="invite-status" id="inviteStatus" aria-live="polite"></div>
+    </div>
+
+    <details class="card">
+      <summary>Rules</summary>
+      <ul>
+        <li>Each player has three pieces. Player 1 moves first, then turns alternate.</li>
+        <li>On your turn, move exactly one piece along an edge to an adjacent, empty vertex. You cannot jump, capture or pass.</li>
+        <li>Player 1's home is B and Player 2's home is K, both circled.</li>
+        <li><strong>You win</strong> as soon as one of your pieces reaches the opponent's home.</li>
+        <li><strong>It is a draw</strong> if the player to move has no legal move, or if the same position with the same player to move occurs three times.</li>
+      </ul>
+      <p class="muted">These rules are experimental: a player can defend by never leaving home.</p>
+    </details>
+
+    <div class="card">
+      <h2>Moves: <span id="moveCount">0</span></h2>
+      <div class="moves" id="moves"></div>
+    </div>
+  </aside>
+</main>
+
+<footer>Unlinked page &mdash; kept out of the site navigation and search index on purpose.</footer>
+
+<dialog id="endDialog" aria-labelledby="endTitle">
+  <h2 id="endTitle"></h2>
+  <p id="endText"></p>
+  <form method="dialog" class="row">
+    <button class="primary" id="againBtn" type="button">Play again</button>
+    <button>Close</button>
+  </form>
+</dialog>
+</body>
+</html>

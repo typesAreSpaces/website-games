@@ -1,0 +1,1000 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Chess</title>
+<style>
+  :root {
+    --bg: #101418; --panel: #1a222b; --panel2: #222c36; --text: #eef2f5;
+    --muted: #9fb0bd; --accent: #f6c244; --accent2: #7fb069;
+    --light: #f0d9b5; --dark: #b58863; --sel: #f6f669; --last: #f7e38a;
+    --check: #ff6b6b; --dot: rgba(20,20,20,.28);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { max-width: 1180px; margin: 0 auto; padding: 24px 16px 8px; }
+  header h1 { margin: 0; font-size: 1.8rem; letter-spacing: .02em; }
+  header p { margin: 6px 0 0; color: var(--muted); }
+  main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 40px;
+         display: grid; grid-template-columns: minmax(0, 640px) 320px;
+         gap: 20px; align-items: start; }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  .board-wrap { background: var(--panel); border: 1px solid #2d3945; border-radius: 12px; padding: 14px; }
+  .status { min-height: 2.4em; font-weight: 600; margin: 2px 0 12px; }
+  .status .turn { color: var(--accent); }
+  .board { display: grid; grid-template-columns: repeat(8, 1fr);
+           grid-template-rows: repeat(8, 1fr); width: 100%;
+           aspect-ratio: 1 / 1; border-radius: 6px; overflow: hidden;
+           box-shadow: 0 10px 30px rgba(0,0,0,.45); user-select: none; }
+  .sq { position: relative; display: flex; align-items: center; justify-content: center;
+        cursor: pointer; border: 0; padding: 0; font-size: clamp(30px, 7.2vw, 58px);
+        line-height: 1; }
+  .sq.light { background: var(--light); color: #111; }
+  .sq.dark  { background: var(--dark);  color: #111; }
+  .sq .piece { pointer-events: none; font-variant-emoji: text; text-shadow: 0 2px 3px rgba(0,0,0,.35); }
+  .sq.white-piece { color: #fff; }
+  .sq.white-piece .piece { text-shadow: -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000, 0 2px 3px rgba(0,0,0,.5); }
+  .sq.black-piece { color: #111; }
+  .sq.selected { box-shadow: inset 0 0 0 4px var(--sel); }
+  .sq.last { box-shadow: inset 0 0 0 4px rgba(246,194,68,.75); }
+  .sq.check { box-shadow: inset 0 0 0 4px var(--check); background: #e57373 !important; }
+  .sq .dot, .sq .ring { position: absolute; pointer-events: none; }
+  .sq .dot { width: 26%; height: 26%; border-radius: 50%; background: var(--dot); }
+  .sq .ring { inset: 8%; border: 4px solid var(--dot); border-radius: 50%; }
+  .coord { position: absolute; font-size: 12px; font-weight: 700; opacity: .75; pointer-events: none; }
+  .coord.file { right: 4px; bottom: 2px; } .coord.rank { left: 4px; top: 2px; }
+  .sq.light .coord { color: var(--dark); } .sq.dark .coord { color: var(--light); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  button, select, input { font: inherit; }
+  button { background: var(--panel2); color: var(--text); border: 1px solid #3a4753;
+           border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); color: #191300; border-color: var(--accent); font-weight: 700; }
+  select, input[type=text] { background: var(--panel2); color: var(--text);
+           border: 1px solid #3a4753; border-radius: 8px; padding: 8px; }
+  fieldset { border: 1px solid #2d3945; border-radius: 10px; padding: 12px; margin: 0 0 14px; }
+  legend { color: var(--muted); padding: 0 6px; }
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .card { background: var(--panel); border: 1px solid #2d3945; border-radius: 12px; padding: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 1.05rem; }
+  .captured { font-size: 1.25rem; min-height: 1.4em; word-break: break-all; font-variant-emoji: text; }
+  .captured .w { color: #fff; text-shadow: 0 0 2px #000; } .captured .b { color: #111; }
+  .moves { max-height: 300px; overflow-y: auto; font-family: ui-monospace, Menlo, monospace;
+           font-size: .92rem; line-height: 1.6; }
+  .moves .num { color: var(--muted); margin-right: 6px; }
+  .moves .cur { background: #2a3642; border-radius: 4px; padding: 0 4px; }
+  .moves .future { opacity: .55; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .row label { color: var(--muted); }
+  .fen { width: 100%; font-family: ui-monospace, Menlo, monospace; font-size: .8rem; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.65); display: none;
+             align-items: center; justify-content: center; z-index: 20; }
+  .overlay.show { display: flex; }
+  .dialog { background: var(--panel); border: 1px solid #3a4753; border-radius: 12px;
+            padding: 20px; text-align: center; }
+  .dialog h2 { margin-top: 0; }
+  .promo-btns { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+  .promo-btns button { font-size: 2rem; padding: 10px 14px; font-variant-emoji: text; background: var(--dark); color: #111; }
+  .promo-btns.white button { color: #fff; text-shadow: -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000; }
+  .thinking { color: var(--accent); font-style: italic; }
+  .invite-status { color: var(--muted); min-height: 1.4em; }
+  .invite-status.error { color: #ff8080; }
+  footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 30px; color: var(--muted); font-size: .85rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>&#9820; Chess</h1>
+  <p>Full rules: castling, en passant, promotion, check, checkmate, stalemate and draws. Play a friend or the computer.</p>
+</header>
+
+<main>
+  <section class="board-wrap" aria-label="Chess board">
+    <div class="status" id="status" aria-live="polite">White to move</div>
+    <div class="board" id="board" role="grid" aria-label="Board"></div>
+    <div class="controls">
+      <button id="newBtn" class="primary">New game</button>
+      <button id="undoBtn">Undo</button>
+      <button id="backBtn" aria-label="View previous position">&larr; Back</button>
+      <button id="forwardBtn" aria-label="View next position">Forward &rarr;</button>
+      <button id="flipBtn">Flip board</button>
+      <button id="hintBtn">Hint</button>
+      <button id="resignBtn">Resign</button>
+    </div>
+  </section>
+
+  <aside class="side">
+    <fieldset>
+      <legend>Game setup</legend>
+      <div class="row"><label for="mode">Opponent</label>
+        <select id="mode">
+          <option value="computer" selected>Computer</option>
+          <option value="human">Two players (same screen)</option>
+          <option value="invite">Invite (online, 2 players)</option>
+        </select></div>
+      <div class="row"><label for="difficulty">Difficulty</label>
+        <select id="difficulty">
+          <option value="easy">Easy</option>
+          <option value="medium" selected>Medium</option>
+          <option value="hard">Hard</option>
+        </select></div>
+      <div class="row"><label for="color">Play as</label>
+        <select id="color">
+          <option value="w" selected>White</option>
+          <option value="b">Black</option>
+        </select></div>
+    </fieldset>
+
+    <div class="card" id="inviteCard" hidden>
+      <h2>Invite a friend</h2>
+      <p style="margin: 0 0 10px; color: var(--muted)">You play White. Share the link below &mdash; the other player joins as Black. Each player can only move their own pieces, only on their turn. An invite expires after 24 hours without a move.</p>
+      <div class="row">
+        <button id="createInviteBtn" class="primary">Create invite</button>
+        <button id="copyInviteBtn" disabled>Copy share link</button>
+      </div>
+      <div class="row"><input id="shareLink" type="text" readonly aria-label="Share link" placeholder="No invite yet"></div>
+      <div class="invite-status" id="inviteStatus" aria-live="polite">Create an invite, then share the link.</div>
+    </div>
+
+    <div class="card">
+      <h2>Captured</h2>
+      <div>White captured: <span class="captured" id="capWhite"></span></div>
+      <div style="margin-top:6px">Black captured: <span class="captured" id="capBlack"></span></div>
+      <div style="margin-top:8px; color: var(--muted)" id="material"></div>
+    </div>
+
+    <div class="card">
+      <h2>Moves</h2>
+      <div class="moves" id="moves"><span style="color: var(--muted)">No moves yet.</span></div>
+    </div>
+
+    <div class="card">
+      <h2>Position (FEN)</h2>
+      <div class="row">
+        <input class="fen" id="fen" type="text" readonly aria-label="FEN">
+        <button id="copyFenBtn">Copy</button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<footer>Unlinked page &mdash; kept out of the site navigation and search index on purpose.</footer>
+
+<div class="overlay" id="promoOverlay" role="dialog" aria-modal="true" aria-label="Choose promotion">
+  <div class="dialog">
+    <h2>Promote to</h2>
+    <div class="promo-btns" id="promoBtns"></div>
+  </div>
+</div>
+
+<div class="overlay" id="endOverlay" role="dialog" aria-modal="true">
+  <div class="dialog">
+    <h2 id="endTitle">Game over</h2>
+    <p id="endText"></p>
+    <button class="primary" id="againBtn">Play again</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ENGINE-START */
+/* Pure chess engine: no DOM access. Board is a 64-element array, index = rank*8 + file,
+   rank 0 is rank 8 (top), file 0 is 'a'. Pieces: 'KQ RBNP' white, 'kq rbn p' black. */
+const Chess = (() => {
+  const FILES = 'abcdefgh';
+  const VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+  // Both sides use the solid glyphs U+265A-U+265F; CSS colours them white or
+  // black. The trailing U+FE0E forces text (not emoji) presentation, so iOS
+  // Safari does not render them as emoji.
+  const GLYPH = { K:'\u265A\uFE0E', Q:'\u265B\uFE0E', R:'\u265C\uFE0E', B:'\u265D\uFE0E', N:'\u265E\uFE0E', P:'\u265F\uFE0E',
+                  k:'\u265A\uFE0E', q:'\u265B\uFE0E', r:'\u265C\uFE0E', b:'\u265D\uFE0E', n:'\u265E\uFE0E', p:'\u265F\uFE0E' };
+  const isWhite = p => p !== null && p === p.toUpperCase();
+  const isBlack = p => p !== null && p === p.toLowerCase();
+  const colorOf = p => p === null ? null : (isWhite(p) ? 'w' : 'b');
+  const inBoard = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+  const sqName = i => FILES[i % 8] + (8 - Math.floor(i / 8));
+  const parseSq = s => (7 - (Number(s[1]) - 1)) * 8 + FILES.indexOf(s[0]);
+
+  function initialState() {
+    const back = ['R','N','B','Q','K','B','N','R'];
+    const board = new Array(64).fill(null);
+    for (let c = 0; c < 8; c++) {
+      board[c] = back[c].toLowerCase(); board[8 + c] = 'p';
+      board[48 + c] = 'P'; board[56 + c] = back[c];
+    }
+    return { board, turn: 'w', castling: 'KQkq', ep: -1, halfmove: 0, fullmove: 1 };
+  }
+
+  function stateFromFEN(fen) {
+    const [placement, turn, castling, ep, half, full] = fen.trim().split(/\s+/);
+    const board = new Array(64).fill(null);
+    let i = 0;
+    for (const ch of placement) {
+      if (ch === '/') continue;
+      if (/\d/.test(ch)) i += Number(ch); else board[i++] = ch;
+    }
+    return { board, turn: turn === 'b' ? 'b' : 'w',
+             castling: (!castling || castling === '-') ? '' : castling,
+             ep: (!ep || ep === '-') ? -1 : parseSq(ep),
+             halfmove: Number(half || 0), fullmove: Number(full || 1) };
+  }
+
+  function toFEN(s) {
+    let rows = [];
+    for (let r = 0; r < 8; r++) {
+      let row = '', empty = 0;
+      for (let c = 0; c < 8; c++) {
+        const p = s.board[r * 8 + c];
+        if (!p) empty++; else { if (empty) row += empty; empty = 0; row += p; }
+      }
+      if (empty) row += empty; rows.push(row);
+    }
+    return rows.join('/') + ' ' + s.turn + ' ' + (s.castling || '-') + ' ' +
+           (s.ep >= 0 ? sqName(s.ep) : '-') + ' ' + s.halfmove + ' ' + s.fullmove;
+  }
+
+  function findKing(board, color) {
+    const k = color === 'w' ? 'K' : 'k';
+    for (let i = 0; i < 64; i++) if (board[i] === k) return i;
+    return -1;
+  }
+
+  function isAttacked(board, target, by) {
+    const tr = Math.floor(target / 8), tc = target % 8;
+    // Pawns: a white pawn attacking (tr,tc) sits one rank below it (higher row index).
+    const pawnRow = by === 'w' ? tr + 1 : tr - 1;
+    const pawn = by === 'w' ? 'P' : 'p';
+    for (const dc of [-1, 1]) if (inBoard(pawnRow, tc + dc) && board[pawnRow * 8 + tc + dc] === pawn) return true;
+    const knight = by === 'w' ? 'N' : 'n';
+    for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]])
+      if (inBoard(tr + dr, tc + dc) && board[(tr + dr) * 8 + tc + dc] === knight) return true;
+    const king = by === 'w' ? 'K' : 'k';
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      if (inBoard(tr + dr, tc + dc) && board[(tr + dr) * 8 + tc + dc] === king) return true;
+    }
+    const slide = (dirs, pieces) => {
+      for (const [dr, dc] of dirs) {
+        let r = tr + dr, c = tc + dc;
+        while (inBoard(r, c)) {
+          const p = board[r * 8 + c];
+          if (p) { if (pieces.includes(p)) return true; break; }
+          r += dr; c += dc;
+        }
+      }
+      return false;
+    };
+    const diag = by === 'w' ? ['B','Q'] : ['b','q'];
+    const straight = by === 'w' ? ['R','Q'] : ['r','q'];
+    return slide([[1,1],[1,-1],[-1,1],[-1,-1]], diag) ||
+           slide([[1,0],[-1,0],[0,1],[0,-1]], straight);
+  }
+
+  const inCheck = (s, color) => {
+    const k = findKing(s.board, color);
+    return k >= 0 && isAttacked(s.board, k, color === 'w' ? 'b' : 'w');
+  };
+
+  function pseudoMoves(s, from) {
+    const piece = s.board[from], color = colorOf(piece);
+    const r = Math.floor(from / 8), c = from % 8;
+    const moves = [];
+    const push = (to, extra = {}) => moves.push({ from, to, piece, ...extra });
+    const targetOk = to => {
+      const p = s.board[to];
+      return !p || colorOf(p) !== color;
+    };
+    const type = piece.toLowerCase();
+    if (type === 'p') {
+      const dir = color === 'w' ? -1 : 1;
+      const startRow = color === 'w' ? 6 : 1;
+      const promoRow = color === 'w' ? 0 : 7;
+      const addPawn = to => {
+        if (Math.floor(to / 8) === promoRow)
+          for (const pr of ['Q','R','B','N']) push(to, { promotion: color === 'w' ? pr : pr.toLowerCase() });
+        else push(to);
+      };
+      if (inBoard(r + dir, c) && !s.board[(r + dir) * 8 + c]) {
+        addPawn((r + dir) * 8 + c);
+        if (r === startRow && !s.board[(r + 2 * dir) * 8 + c])
+          push((r + 2 * dir) * 8 + c, { double: true });
+      }
+      for (const dc of [-1, 1]) {
+        if (!inBoard(r + dir, c + dc)) continue;
+        const to = (r + dir) * 8 + c + dc, p = s.board[to];
+        if (p && colorOf(p) !== color) addPawn(to);
+        else if (to === s.ep) push(to, { enPassant: true });
+      }
+    } else if (type === 'n' || type === 'k') {
+      const offs = type === 'n'
+        ? [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]
+        : [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+      for (const [dr, dc] of offs) if (inBoard(r + dr, c + dc) && targetOk((r + dr) * 8 + c + dc))
+        push((r + dr) * 8 + c + dc);
+      if (type === 'k') {
+        const enemy = color === 'w' ? 'b' : 'w';
+        const home = color === 'w' ? 60 : 4;
+        if (from === home && !inCheck(s, color)) {
+          const rook = color === 'w' ? 'R' : 'r';
+          const ks = color === 'w' ? 'K' : 'k', qs = color === 'w' ? 'Q' : 'q';
+          if (s.castling.includes(ks) && s.board[home + 3] === rook &&
+              !s.board[home + 1] && !s.board[home + 2] &&
+              !isAttacked(s.board, home + 1, enemy) && !isAttacked(s.board, home + 2, enemy))
+            push(home + 2, { castle: 'K' });
+          if (s.castling.includes(qs) && s.board[home - 4] === rook &&
+              !s.board[home - 1] && !s.board[home - 2] && !s.board[home - 3] &&
+              !isAttacked(s.board, home - 1, enemy) && !isAttacked(s.board, home - 2, enemy))
+            push(home - 2, { castle: 'Q' });
+        }
+      }
+    } else {
+      const dirs = type === 'b' ? [[1,1],[1,-1],[-1,1],[-1,-1]]
+                 : type === 'r' ? [[1,0],[-1,0],[0,1],[0,-1]]
+                 : [[1,1],[1,-1],[-1,1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
+      for (const [dr, dc] of dirs) {
+        let r2 = r + dr, c2 = c + dc;
+        while (inBoard(r2, c2)) {
+          const to = r2 * 8 + c2;
+          if (targetOk(to)) push(to);
+          if (s.board[to]) break;
+          r2 += dr; c2 += dc;
+        }
+      }
+    }
+    return moves;
+  }
+
+  function applyMove(s, m) {
+    const board = s.board.slice();
+    const piece = board[m.from];
+    let captured = board[m.to] || null;
+    board[m.from] = null;
+    if (m.enPassant) {
+      const capSq = m.to + (s.turn === 'w' ? 8 : -8);
+      captured = board[capSq]; board[capSq] = null;
+    }
+    board[m.to] = m.promotion || piece;
+    if (m.castle === 'K') { board[m.to - 1] = board[m.from + 3]; board[m.from + 3] = null; }
+    if (m.castle === 'Q') { board[m.to + 1] = board[m.from - 4]; board[m.from - 4] = null; }
+    let castling = s.castling;
+    const drop = ch => { castling = castling.replace(ch, ''); };
+    if (piece === 'K') { drop('K'); drop('Q'); }
+    if (piece === 'k') { drop('k'); drop('q'); }
+    if (m.from === 63 || m.to === 63) drop('K');
+    if (m.from === 56 || m.to === 56) drop('Q');
+    if (m.from === 7  || m.to === 7)  drop('k');
+    if (m.from === 0  || m.to === 0)  drop('q');
+    return { board, turn: s.turn === 'w' ? 'b' : 'w', castling,
+             ep: m.double ? (m.from + m.to) / 2 : -1,
+             halfmove: (piece.toLowerCase() === 'p' || captured) ? 0 : s.halfmove + 1,
+             fullmove: s.turn === 'b' ? s.fullmove + 1 : s.fullmove,
+             lastMove: { from: m.from, to: m.to } };
+  }
+
+  function legalMoves(s) {
+    const out = [];
+    for (let i = 0; i < 64; i++) {
+      const p = s.board[i];
+      if (!p || colorOf(p) !== s.turn) continue;
+      for (const m of pseudoMoves(s, i)) {
+        const next = applyMove(s, m);
+        if (!inCheck(next, s.turn)) out.push({ ...m, captured: s.board[m.to] || null });
+      }
+    }
+    return out;
+  }
+
+  function legalMovesFrom(s, from) {
+    return legalMoves(s).filter(m => m.from === from);
+  }
+
+  function toSAN(s, m) {
+    if (m.castle === 'K') return 'O-O';
+    if (m.castle === 'Q') return 'O-O-O';
+    const type = m.piece.toLowerCase();
+    const isCapture = !!m.captured || !!m.enPassant;
+    let san = '';
+    if (type === 'p') {
+      if (isCapture) san += FILES[m.from % 8] + 'x';
+      san += sqName(m.to);
+      if (m.promotion) san += '=' + m.promotion.toUpperCase();
+    } else {
+      san += m.piece.toUpperCase();
+      const others = legalMoves(s).filter(o => o.to === m.to && o.from !== m.from &&
+                       o.piece.toLowerCase() === type);
+      if (others.length) {
+        const sameFile = others.some(o => o.from % 8 === m.from % 8);
+        const sameRank = others.some(o => Math.floor(o.from / 8) === Math.floor(m.from / 8));
+        if (!sameFile) san += FILES[m.from % 8];
+        else if (!sameRank) san += (8 - Math.floor(m.from / 8));
+        else san += sqName(m.from);
+      }
+      if (isCapture) san += 'x';
+      san += sqName(m.to);
+    }
+    const next = applyMove(s, m);
+    if (inCheck(next, next.turn)) san += legalMoves(next).length ? '+' : '#';
+    return san;
+  }
+
+  function insufficientMaterial(s) {
+    const pieces = s.board.filter(Boolean);
+    if (pieces.some(p => 'prq'.includes(p.toLowerCase()))) return false;
+    const minors = pieces.filter(p => 'bn'.includes(p.toLowerCase()));
+    if (minors.length <= 1) return true;
+    if (minors.length === 2 && minors.every(p => p.toLowerCase() === 'b')) {
+      const squares = s.board.map((p, i) => p && p.toLowerCase() === 'b' ? i : -1).filter(i => i >= 0);
+      return ((squares[0] % 8 + Math.floor(squares[0] / 8)) % 2) ===
+             ((squares[1] % 8 + Math.floor(squares[1] / 8)) % 2);
+    }
+    return false;
+  }
+
+  function positionKey(s) {
+    return s.board.map(p => p || '.').join('') + '|' + s.turn + '|' + s.castling + '|' + s.ep;
+  }
+
+  function gameStatus(s, historyKeys) {
+    const moves = legalMoves(s);
+    if (!moves.length) {
+      if (inCheck(s, s.turn)) return { over: true, result: s.turn === 'w' ? '0-1' : '1-0', reason: 'checkmate' };
+      return { over: true, result: '1/2-1/2', reason: 'stalemate' };
+    }
+    if (s.halfmove >= 100) return { over: true, result: '1/2-1/2', reason: 'fifty-move rule' };
+    if (insufficientMaterial(s)) return { over: true, result: '1/2-1/2', reason: 'insufficient material' };
+    if (historyKeys && (historyKeys.get(positionKey(s)) || 0) >= 3)
+      return { over: true, result: '1/2-1/2', reason: 'threefold repetition' };
+    return { over: false, check: inCheck(s, s.turn) };
+  }
+
+  /* ---- Computer opponent: negamax with alpha-beta, piece-square tables ---- */
+  // Tables are written from White's perspective, rank 8 first.
+  const PST = {
+    p: [0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+    n: [-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+    b: [-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+    r: [0,0,0,0,0,0,0,0, 5,10,10,10,10,10,10,5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
+    q: [-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
+    k: [-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20]
+  };
+  function evaluate(s) {
+    let score = 0;
+    for (let i = 0; i < 64; i++) {
+      const p = s.board[i]; if (!p) continue;
+      const t = p.toLowerCase();
+      const idx = isWhite(p) ? i : (7 - Math.floor(i / 8)) * 8 + (i % 8);
+      score += (isWhite(p) ? 1 : -1) * (VALUES[t] + PST[t][idx]);
+    }
+    return s.turn === 'w' ? score : -score;
+  }
+  function orderMoves(s, moves) {
+    return moves.slice().sort((a, b) => {
+      const sc = m => (m.captured ? 10 * VALUES[m.captured.toLowerCase()] - VALUES[m.piece.toLowerCase()] : 0)
+                    + (m.promotion ? 900 : 0);
+      return sc(b) - sc(a);
+    });
+  }
+  function search(s, depth, alpha, beta) {
+    if (depth === 0) return evaluate(s);
+    const moves = orderMoves(s, legalMoves(s));
+    if (!moves.length) return inCheck(s, s.turn) ? -100000 - depth : 0;
+    let best = -Infinity;
+    for (const m of moves) {
+      const score = -search(applyMove(s, m), depth - 1, -beta, -alpha);
+      if (score > best) best = score;
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
+  function bestMove(s, depth, randomness = 0) {
+    const moves = orderMoves(s, legalMoves(s));
+    if (!moves.length) return null;
+    if (randomness && Math.random() < randomness) return moves[Math.floor(Math.random() * moves.length)];
+    let bestScore = -Infinity, best = null;
+    for (const m of moves) {
+      const score = -search(applyMove(s, m), depth - 1, -Infinity, Infinity);
+      if (score > bestScore) { bestScore = score; best = m; }
+    }
+    return best;
+  }
+
+  return { initialState, stateFromFEN, toFEN, legalMoves, legalMovesFrom, applyMove,
+           toSAN, inCheck, gameStatus, bestMove, insufficientMaterial, positionKey,
+           VALUES, GLYPH, isWhite, isBlack, colorOf, sqName };
+})();
+/* ENGINE-END */
+</script>
+
+<script>
+'use strict';
+if (typeof document !== 'undefined') {
+  const $ = id => document.getElementById(id);
+  const boardEl = $('board'), statusEl = $('status'), movesEl = $('moves');
+  const capWhiteEl = $('capWhite'), capBlackEl = $('capBlack'), materialEl = $('material');
+  const fenEl = $('fen');
+
+  let state = Chess.initialState();
+  let history = [];              // entries: { state (before), move, san, captured }
+  // Number of played moves shown on the board. When viewPly === history.length
+  // the live position is shown; a smaller value is view-only browsing of a
+  // past position and never changes `state` or `history`.
+  let viewPly = 0;
+  let positionCounts = new Map();
+  let selected = -1, legalFromSel = [];
+  let flipped = false, busy = false, gameOver = false, resigned = null; // resigned: colour that resigned
+  let pendingPromotion = null;   // { from, to, moves }
+  // Online ("Invite") session. Local moves are sent to the server and only
+  // appear on the board once it has accepted them.
+  let online = null;             // { room, token, color, joined, opponentJoined, sending, pollTimer, troubled }
+
+  const mode = () => $('mode').value;
+  const difficulty = () => $('difficulty').value;
+  const humanColor = () => $('color').value;
+  const isComputerTurn = () => mode() === 'computer' && !gameOver && state.turn !== humanColor();
+  const depthFor = d => d === 'easy' ? 1 : d === 'hard' ? 3 : 2;
+  const isOnlineMode = () => mode() === 'invite';
+
+  function setInviteStatus(text, isError) {
+    const el = $('inviteStatus');
+    el.textContent = text;
+    el.classList.toggle('error', Boolean(isError));
+  }
+  function inviteStore(key, value) {
+    try { value === undefined ? sessionStorage.removeItem(key) : sessionStorage.setItem(key, value); } catch {}
+  }
+  function inviteToken(room) {
+    try { return sessionStorage.getItem('chess-invite:' + room); } catch { return null; }
+  }
+  function shareUrl(room) {
+    return location.origin + location.pathname + '?invite=' + encodeURIComponent(room);
+  }
+  function privateUrl(room, token) {
+    return '?invite=' + encodeURIComponent(room) + '&k=' + encodeURIComponent(token);
+  }
+  function updateInviteUI() {
+    $('inviteCard').hidden = !isOnlineMode();
+    $('difficulty').disabled = isOnlineMode();
+    $('color').disabled = isOnlineMode();
+    $('createInviteBtn').disabled = Boolean(online) || !isOnlineMode();
+    $('copyInviteBtn').disabled = !online || !online.joined || !online.room;
+    if (online && online.room) $('shareLink').value = shareUrl(online.room);
+    else $('shareLink').value = '';
+  }
+  // Online play talks to api.php with ordinary HTTPS requests: one request per
+  // action, plus a short poll for the opponent's moves. Every request has a
+  // timeout, so a bad network shows an error instead of hanging the page.
+  const POLL_MS = 1500, POLL_HIDDEN_MS = 5000, REQUEST_TIMEOUT_MS = 10000;
+  async function api(body) {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
+    let data;
+    try {
+      const res = await fetch('api.php', { method: 'POST', cache: 'no-store', signal: abort.signal,
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      data = await res.json();
+    } catch {
+      throw Object.assign(new Error('Could not reach the game server. Check your connection and try again.'), { code: 'network' });
+    } finally { clearTimeout(timer); }
+    if (!data.ok) throw Object.assign(new Error(data.message), { code: data.code });
+    return data;
+  }
+  async function startOnline(action, room, token) {
+    leaveOnline();
+    const session = online = { room, token, color: null, joined: false, opponentJoined: false,
+                               sending: false, pollTimer: null, troubled: false };
+    setInviteStatus(action === 'create' ? 'Creating invite…' : 'Joining invite…');
+    updateInviteUI();
+    try {
+      const snap = await api({ action, room: room || undefined, token: token || undefined });
+      if (online !== session) return; // the player started something else meanwhile
+      Object.assign(session, { room: snap.room, token: snap.token, color: snap.color, joined: true });
+      inviteStore('chess-invite:' + snap.room, snap.token);
+      try { window.history.replaceState(null, '', privateUrl(snap.room, snap.token)); } catch {}
+      resetBoard();
+      flipped = snap.color === 'b';
+      applySnapshot(snap);
+      showOnlineStatus();
+      schedulePoll();
+    } catch (err) {
+      if (online !== session) return;
+      online = null;
+      setInviteStatus(err.message, true);
+    }
+    render(); updateInviteUI();
+  }
+  function showOnlineStatus() {
+    if (gameOver) setInviteStatus('Game over.');
+    else if (online.opponentJoined) setInviteStatus('Opponent joined — good luck!');
+    else setInviteStatus('You are White. Share the link above; waiting for your opponent…');
+  }
+  function schedulePoll() {
+    if (!online) return;
+    clearTimeout(online.pollTimer);
+    if (online.joined && !gameOver) online.pollTimer = setTimeout(poll, document.hidden ? POLL_HIDDEN_MS : POLL_MS);
+  }
+  async function poll() {
+    const session = online;
+    if (!session || !session.joined || gameOver) return;
+    clearTimeout(session.pollTimer);
+    try {
+      const snap = await api({ action: 'state', room: session.room, token: session.token });
+      if (online !== session) return;
+      applySnapshot(snap);
+      if (session.troubled) { session.troubled = false; showOnlineStatus(); }
+    } catch (err) {
+      if (online !== session) return;
+      if (err.code === 'room_not_found' || err.code === 'bad_token' || err.code === 'illegal') {
+        leaveOnline(); setInviteStatus(err.message, true); render(); updateInviteUI();
+        return;
+      }
+      session.troubled = true;
+      setInviteStatus('Connection problem — retrying…', true);
+    }
+    schedulePoll();
+  }
+  // Add whatever the server has that this board does not. A late, older
+  // response has nothing new, so it is harmless.
+  function applySnapshot(snap) {
+    if (gameOver) return;
+    let changed = false;
+    for (const d of snap.moves.slice(history.length)) {
+      const m = Chess.legalMoves(state).find(x => x.from === d.from && x.to === d.to &&
+        (x.promotion || null) === d.promotion);
+      if (!m) throw Object.assign(new Error('The game was stopped: an illegal move was received.'), { code: 'illegal' });
+      const captured = m.captured || (m.enPassant ? state.board[m.to + (state.turn === 'w' ? 8 : -8)] : null);
+      history.push({ state, move: m, san: Chess.toSAN(state, m), captured });
+      state = Chess.applyMove(state, m);
+      notePosition();
+      changed = true;
+    }
+    if (changed) {
+      viewPly = history.length;
+      clearSelection();
+      gameOver = Chess.gameStatus(state, positionCounts).over;
+    }
+    if (snap.resignedBy && !gameOver) { resigned = snap.resignedBy; gameOver = true; changed = true; }
+    if (snap.opponentJoined && !online.opponentJoined) { online.opponentJoined = true; showOnlineStatus(); changed = true; }
+    if (changed) render();
+    if (changed && gameOver) { showOnlineStatus(); showEnd(); }
+  }
+  async function sendAction(body) {
+    const session = online;
+    if (!session || !session.joined || session.sending) return;
+    session.sending = true;
+    try {
+      const snap = await api({ ...body, room: session.room, token: session.token });
+      if (online !== session) return;
+      applySnapshot(snap);
+      if (!gameOver) showOnlineStatus();
+    } catch (err) {
+      if (online !== session) return;
+      setInviteStatus(err.message, true);
+      session.troubled = true; // the next good poll resyncs and clears this
+    } finally { session.sending = false; }
+    schedulePoll();
+  }
+  function sendMove(m) {
+    sendAction({ action: 'move', ply: history.length, from: m.from, to: m.to, promotion: m.promotion });
+  }
+  function leaveOnline() {
+    if (!online) return;
+    clearTimeout(online.pollTimer);
+    if (online.room) inviteStore('chess-invite:' + online.room, undefined);
+    online = null; // replies still in flight are ignored from here on
+  }
+  function createInvite() {
+    if (!online) startOnline('create');
+  }
+  function joinInviteFromUrl() {
+    const params = new URLSearchParams(location.search);
+    const room = params.get('invite');
+    if (!room) return;
+    $('mode').value = 'invite';
+    startOnline('join', room, params.get('k') || inviteToken(room));
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+
+  function notePosition() {
+    const k = Chess.positionKey(state);
+    positionCounts.set(k, (positionCounts.get(k) || 0) + 1);
+  }
+  function clearSelection() { selected = -1; legalFromSel = []; }
+  function isViewing() { return viewPly < history.length; }
+  function displayState() {
+    // history[k].state is the position before move k, i.e. after k moves.
+    return viewPly >= history.length ? state : history[viewPly].state;
+  }
+  function goBack() {
+    if (busy || viewPly <= 0) return;
+    viewPly--; clearSelection(); render();
+  }
+  function goForward() {
+    if (busy || viewPly >= history.length) return;
+    viewPly++; clearSelection(); render();
+  }
+
+  function render() {
+    const viewState = displayState();
+    boardEl.innerHTML = '';
+    const rows = flipped ? [...Array(8).keys()].reverse() : [...Array(8).keys()];
+    const cols = flipped ? [...Array(8).keys()].reverse() : [...Array(8).keys()];
+    for (const r of rows) for (const c of cols) {
+      const idx = r * 8 + c, piece = viewState.board[idx];
+      const btn = document.createElement('button');
+      btn.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+      btn.dataset.index = idx;
+      btn.setAttribute('role', 'gridcell');
+      btn.setAttribute('aria-label', Chess.sqName(idx) + (piece ? ' ' + piece : ' empty'));
+      if (piece) {
+        const span = document.createElement('span');
+        span.className = 'piece';
+        span.textContent = Chess.GLYPH[piece];
+        btn.appendChild(span);
+        btn.classList.add(Chess.isWhite(piece) ? 'white-piece' : 'black-piece');
+      }
+      if (!isViewing() && idx === selected) btn.classList.add('selected');
+      const lm = viewState.lastMove;
+      if (lm && (idx === lm.from || idx === lm.to)) btn.classList.add('last');
+      if (Chess.inCheck(viewState, viewState.turn) && piece &&
+          piece.toLowerCase() === 'k' && Chess.colorOf(piece) === viewState.turn)
+        btn.classList.add('check');
+      for (const m of isViewing() ? [] : legalFromSel) if (m.to === idx) {
+        const mark = document.createElement('span');
+        mark.className = m.captured || viewState.board[idx] ? 'ring' : 'dot';
+        btn.appendChild(mark);
+      }
+      if (c === cols[0]) {
+        const s = document.createElement('span'); s.className = 'coord rank';
+        s.textContent = 8 - r; btn.appendChild(s);
+      }
+      if (r === rows[7]) {
+        const s = document.createElement('span'); s.className = 'coord file';
+        s.textContent = 'abcdefgh'[c]; btn.appendChild(s);
+      }
+      btn.addEventListener('click', () => onSquare(idx));
+      boardEl.appendChild(btn);
+    }
+    renderSide();
+  }
+
+  function renderSide() {
+    const viewState = displayState();
+    // Only the live position can be a threefold repetition; a viewed past
+    // position is judged on its own (checkmate, stalemate, etc.).
+    const st = Chess.gameStatus(viewState, isViewing() ? undefined : positionCounts);
+    if (isViewing()) {
+      const where = viewPly === 0
+        ? 'the starting position'
+        : 'the position after ' + viewPly + (viewPly === 1 ? ' move' : ' moves') +
+          ' (' + history[viewPly - 1].san + ')';
+      statusEl.innerHTML = 'Viewing ' + where + ' &mdash; ' +
+        (viewState.turn === 'w' ? 'White' : 'Black') + ' to move' +
+        (Chess.inCheck(viewState, viewState.turn)
+          ? ' &mdash; <strong style="color:#ff6b6b">check!</strong>' : '') +
+        '. The game is unchanged; use Forward to return to the live position.';
+    } else if (resigned) {
+      statusEl.innerHTML = 'Game over &mdash; ' + (resigned === 'w' ? 'White resigned. Black wins.' : 'Black resigned. White wins.');
+    } else if (st.over) {
+      statusEl.innerHTML = 'Game over &mdash; ' + st.reason + '. Result: <strong>' + st.result + '</strong>';
+    } else if (online && online.joined && !online.opponentJoined) {
+      statusEl.innerHTML = 'You are <strong>' + (online.color === 'w' ? 'White' : 'Black') +
+        '</strong>. Waiting for opponent to join&hellip; share the link above.';
+    } else if (online && online.joined) {
+      statusEl.innerHTML = '<span class="turn">' + (state.turn === 'w' ? 'White' : 'Black') +
+        '</span> to move' + (state.turn === online.color ? ' &mdash; your move' : ' &mdash; opponent\'s move') +
+        (st.check ? ' &mdash; <strong style="color:#ff6b6b">check!</strong>' : '');
+    } else if (busy) {
+      statusEl.innerHTML = '<span class="thinking">Computer is thinking&hellip;</span>';
+    } else {
+      statusEl.innerHTML = '<span class="turn">' + (state.turn === 'w' ? 'White' : 'Black') +
+        '</span> to move' + (st.check ? ' &mdash; <strong style="color:#ff6b6b">check!</strong>' : '');
+    }
+    // Captured pieces and material (from the human / each side's perspective of captures made).
+    const capturedByWhite = [], capturedByBlack = [];
+    let score = 0;
+    for (const p of viewState.board) {
+      if (!p) continue;
+      score += (Chess.isWhite(p) ? 1 : -1) * Chess.VALUES[p.toLowerCase()];
+      if (p === 'P' || p === 'p') continue;
+    }
+    // Reconstruct captures from history so promotions don't skew the list.
+    // Only the moves up to the viewed position count while browsing.
+    for (const h of history.slice(0, viewPly)) {
+      if (h.captured) (Chess.isWhite(h.move.piece) ? capturedByWhite : capturedByBlack).push(h.captured);
+    }
+    const order = { Q: 0, R: 1, B: 2, N: 3 };
+    const fmt = list => list.sort((a, b) => order[a.toUpperCase()] - order[b.toUpperCase()])
+      .map(p => '<span class="' + (Chess.isWhite(p) ? 'w' : 'b') + '">' + Chess.GLYPH[p] + '</span>').join('');
+    capWhiteEl.innerHTML = fmt(capturedByWhite) || '&mdash;';
+    capBlackEl.innerHTML = fmt(capturedByBlack) || '&mdash;';
+    materialEl.textContent = score > 0 ? 'White is up +' + (score / 100).toFixed(1)
+      : score < 0 ? 'Black is up +' + (-score / 100).toFixed(1) : 'Material even';
+    fenEl.value = Chess.toFEN(viewState);
+    if (!history.length) {
+      movesEl.innerHTML = '<span style="color: var(--muted)">No moves yet.</span>';
+    } else {
+      movesEl.innerHTML = history.map((h, i) => {
+        const n = Math.floor(i / 2) + 1;
+        const cls = i === viewPly - 1 ? ' class="cur"' : i >= viewPly ? ' class="future"' : '';
+        return (i % 2 === 0 ? '<div><span class="num">' + n + '.</span>' : '') +
+               '<span' + cls + '>' + h.san + '</span>' + (i % 2 === 1 ? '</div>' : '');
+      }).join('') + (history.length % 2 === 0 ? '' : '</div>');
+    }
+    movesEl.scrollTop = movesEl.scrollHeight;
+    // Navigation and game-changing actions: browsing is read-only.
+    $('backBtn').disabled = busy || viewPly <= 0;
+    $('forwardBtn').disabled = busy || viewPly >= history.length;
+    $('undoBtn').disabled = busy || isViewing() || !history.length || Boolean(online);
+    $('hintBtn').disabled = busy || gameOver || isViewing() || isComputerTurn() || Boolean(online);
+    $('resignBtn').disabled = gameOver || isViewing() || (online ? !online.joined : !history.length);
+  }
+
+  function doMove(m) {
+    const san = Chess.toSAN(state, m);
+    const captured = m.captured || (m.enPassant ? state.board[m.to + (state.turn === 'w' ? 8 : -8)] : null);
+    history.push({ state, move: m, san, captured });
+    state = Chess.applyMove(state, m);
+    viewPly = history.length; // a new move always returns the view to live
+    clearSelection();
+    notePosition();
+    gameOver = Chess.gameStatus(state, positionCounts).over;
+    render();
+    if (gameOver) showEnd();
+    else if (isComputerTurn()) setTimeout(computerMove, 250);
+  }
+
+  function computerMove() {
+    if (gameOver) return;
+    busy = true; render();
+    setTimeout(() => {
+      const m = Chess.bestMove(state, depthFor(difficulty()), difficulty() === 'easy' ? 0.25 : 0);
+      busy = false;
+      if (m) doMove(m);
+    }, 30);
+  }
+
+  function onSquare(idx) {
+    if (busy || gameOver || isViewing()) return;
+    if (online && (!online.joined || !online.opponentJoined || online.sending || state.turn !== online.color)) return; // only your own pieces, on your turn
+    if (isComputerTurn()) return;
+    const piece = state.board[idx];
+    if (selected >= 0) {
+      const target = legalFromSel.find(m => m.to === idx);
+      if (target) {
+        if (target.promotion) {
+          pendingPromotion = { moves: legalFromSel.filter(m => m.to === idx) };
+          showPromotion(state.turn === 'w');
+          return;
+        }
+        if (online) sendMove(target); else doMove(target);
+        return;
+      }
+    }
+    if (piece && Chess.colorOf(piece) === state.turn) {
+      selected = idx;
+      legalFromSel = Chess.legalMovesFrom(state, idx);
+      render();
+    } else {
+      clearSelection(); render();
+    }
+  }
+
+  function showPromotion(white) {
+    const box = $('promoBtns'); box.innerHTML = ''; box.classList.toggle('white', white);
+    for (const pr of ['Q', 'R', 'B', 'N']) {
+      const b = document.createElement('button');
+      b.textContent = Chess.GLYPH[white ? pr : pr.toLowerCase()];
+      b.setAttribute('aria-label', 'Promote to ' + pr);
+      b.addEventListener('click', () => {
+        const m = pendingPromotion.moves.find(x => x.promotion.toUpperCase() === pr);
+        $('promoOverlay').classList.remove('show');
+        pendingPromotion = null;
+        if (m) { if (online) sendMove(m); else doMove(m); }
+      });
+      box.appendChild(b);
+    }
+    $('promoOverlay').classList.add('show');
+  }
+
+  function showEnd() {
+    if (resigned) {
+      $('endTitle').textContent = 'Resigned';
+      $('endText').textContent = (resigned === 'w' ? 'Black' : 'White') + ' wins by resignation.';
+      $('endOverlay').classList.add('show');
+      return;
+    }
+    const st = Chess.gameStatus(state, positionCounts);
+    $('endTitle').textContent = 'Game over';
+    $('endText').textContent = st.reason + '. Result: ' + st.result +
+      (st.result === '1-0' ? ' — White wins!' : st.result === '0-1' ? ' — Black wins!' : ' — Draw.');
+    $('endOverlay').classList.add('show');
+  }
+
+  function resetBoard() {
+    state = Chess.initialState();
+    history = []; positionCounts = new Map();
+    viewPly = 0;
+    clearSelection(); gameOver = false; resigned = null; busy = false;
+    flipped = mode() === 'computer' && humanColor() === 'b';
+    $('promoOverlay').classList.remove('show');
+    $('endOverlay').classList.remove('show');
+    notePosition();
+  }
+  function newGame() {
+    leaveOnline();
+    resetBoard();
+    if (isOnlineMode()) setInviteStatus('Create an invite, then share the link.');
+    render(); updateInviteUI();
+    if (isComputerTurn()) setTimeout(computerMove, 250);
+  }
+
+  $('newBtn').addEventListener('click', newGame);
+  $('againBtn').addEventListener('click', newGame);
+  $('flipBtn').addEventListener('click', () => { flipped = !flipped; render(); });
+  $('backBtn').addEventListener('click', goBack);
+  $('forwardBtn').addEventListener('click', goForward);
+  $('undoBtn').addEventListener('click', () => {
+    if (busy || isViewing() || !history.length) return;
+    $('endOverlay').classList.remove('show');
+    // In computer mode undo the pair (human + computer) so it is the human's turn again.
+    const steps = mode() === 'computer' && history.length >= 2 ? 2 : 1;
+    for (let i = 0; i < steps && history.length; i++) {
+      state = history.pop().state;
+    }
+    // Rebuild counts by replaying from the initial position through recorded moves.
+    positionCounts = new Map();
+    for (let i = 0; i <= history.length; i++) {
+      const replay = history.slice(0, i).reduce((acc, h) => Chess.applyMove(acc, h.move), Chess.initialState());
+      positionCounts.set(Chess.positionKey(replay), (positionCounts.get(Chess.positionKey(replay)) || 0) + 1);
+    }
+    viewPly = history.length;
+    clearSelection(); gameOver = false; resigned = null; render();
+  });
+  $('hintBtn').addEventListener('click', () => {
+    if (busy || gameOver || isViewing() || isComputerTurn()) return;
+    const m = Chess.bestMove(state, 3, 0);
+    if (!m) return;
+    selected = m.from; legalFromSel = Chess.legalMovesFrom(state, m.from);
+    render();
+    statusEl.innerHTML = 'Hint: <strong>' + Chess.toSAN(state, m) + '</strong>';
+  });
+  $('resignBtn').addEventListener('click', () => {
+    if (online) {
+      if (!online.joined || gameOver || isViewing()) return;
+      sendAction({ action: 'resign' });
+      return;
+    }
+    if (gameOver || isViewing() || !history.length) return;
+    // Against the computer the human resigns; on a shared screen, the side to move.
+    resigned = mode() === 'computer' ? humanColor() : state.turn;
+    gameOver = true; render(); showEnd();
+  });
+  $('copyFenBtn').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(fenEl.value); $('copyFenBtn').textContent = 'Copied!'; }
+    catch { fenEl.select(); document.execCommand('copy'); $('copyFenBtn').textContent = 'Copied!'; }
+    setTimeout(() => $('copyFenBtn').textContent = 'Copy', 1200);
+  });
+  $('createInviteBtn').addEventListener('click', createInvite);
+  $('copyInviteBtn').addEventListener('click', async () => {
+    const link = $('shareLink').value;
+    if (!link) return;
+    try { await navigator.clipboard.writeText(link); $('copyInviteBtn').textContent = 'Copied!'; }
+    catch { $('shareLink').select(); document.execCommand('copy'); $('copyInviteBtn').textContent = 'Copied!'; }
+    setTimeout(() => $('copyInviteBtn').textContent = 'Copy share link', 1200);
+  });
+  for (const id of ['mode', 'difficulty', 'color'])
+    $(id).addEventListener('change', newGame);
+
+  notePosition();
+  render();
+  updateInviteUI();
+  joinInviteFromUrl(); // ?invite=<room> joins (or rejoins, with &k=<token>) as White or Black
+}
+</script>
+</body>
+</html>
