@@ -527,6 +527,8 @@ if (typeof document !== 'undefined') {
   let positionCounts = new Map();
   let selected = -1, legalFromSel = [];
   let flipped = false, busy = false, gameOver = false, resigned = null; // resigned: colour that resigned
+  let computerTimer = null;      // the computer's pending move, if any
+  let settings = {};             // opponent, difficulty and colour of the current game
   let pendingPromotion = null;   // { from, to, moves }
   // Online ("Invite") session. Local moves are sent to the server and only
   // appear on the board once it has accepted them.
@@ -544,17 +546,24 @@ if (typeof document !== 'undefined') {
     el.textContent = text;
     el.classList.toggle('error', Boolean(isError));
   }
+  // The secret token that proves which player this is. It is kept in
+  // localStorage, so reopening the invite link in the same browser returns the
+  // player to their seat. Returns whether it could be saved.
   function inviteStore(key, value) {
-    try { value === undefined ? sessionStorage.removeItem(key) : sessionStorage.setItem(key, value); } catch {}
+    try { value === undefined ? localStorage.removeItem(key) : localStorage.setItem(key, value); return true; }
+    catch { return false; }
   }
   function inviteToken(room) {
-    try { return sessionStorage.getItem('chess-invite:' + room); } catch { return null; }
+    try { return localStorage.getItem('chess-invite:' + room); } catch { return null; }
   }
   function shareUrl(room) {
     return location.origin + location.pathname + '?invite=' + encodeURIComponent(room);
   }
   function privateUrl(room, token) {
     return '?invite=' + encodeURIComponent(room) + '&k=' + encodeURIComponent(token);
+  }
+  function setUrl(query) {
+    try { window.history.replaceState(null, '', location.pathname + query); } catch {}
   }
   function updateInviteUI() {
     $('inviteCard').hidden = !isOnlineMode();
@@ -593,8 +602,10 @@ if (typeof document !== 'undefined') {
       const snap = await api({ action, room: room || undefined, token: token || undefined });
       if (online !== session) return; // the player started something else meanwhile
       Object.assign(session, { room: snap.room, token: snap.token, color: snap.color, joined: true });
-      inviteStore('chess-invite:' + snap.room, snap.token);
-      try { window.history.replaceState(null, '', privateUrl(snap.room, snap.token)); } catch {}
+      // Keep the token out of the address bar, where it could be shared by
+      // mistake, unless this browser refuses to store it.
+      const saved = inviteStore('chess-invite:' + snap.room, snap.token);
+      setUrl(saved ? '?invite=' + encodeURIComponent(snap.room) : privateUrl(snap.room, snap.token));
       resetBoard();
       flipped = snap.color === 'b';
       applySnapshot(snap);
@@ -684,7 +695,7 @@ if (typeof document !== 'undefined') {
   function leaveOnline() {
     if (!online) return;
     clearTimeout(online.pollTimer);
-    if (online.room) inviteStore('chess-invite:' + online.room, undefined);
+    if (online.room) { inviteStore('chess-invite:' + online.room, undefined); setUrl(''); }
     online = null; // replies still in flight are ignored from here on
   }
   function createInvite() {
@@ -695,6 +706,7 @@ if (typeof document !== 'undefined') {
     const room = params.get('invite');
     if (!room) return;
     $('mode').value = 'invite';
+    settings = readSettings();
     startOnline('join', room, params.get('k') || inviteToken(room));
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
@@ -760,6 +772,15 @@ if (typeof document !== 'undefined') {
       boardEl.appendChild(btn);
     }
     renderSide();
+  }
+
+  // Moves to take back so that a human is to move again; 0 if impossible.
+  function undoSteps() {
+    if (online) return 0;
+    for (let steps = 1; steps <= history.length; steps++) {
+      if (mode() !== 'computer' || history[history.length - steps].state.turn === humanColor()) return steps;
+    }
+    return 0;
   }
 
   function renderSide() {
@@ -829,7 +850,7 @@ if (typeof document !== 'undefined') {
     // Navigation and game-changing actions: browsing is read-only.
     $('backBtn').disabled = busy || viewPly <= 0;
     $('forwardBtn').disabled = busy || viewPly >= history.length;
-    $('undoBtn').disabled = busy || isViewing() || !history.length || Boolean(online);
+    $('undoBtn').disabled = isViewing() || !undoSteps();
     $('hintBtn').disabled = busy || gameOver || isViewing() || isComputerTurn() || Boolean(online);
     $('resignBtn').disabled = gameOver || isViewing() || (online ? !online.joined : !history.length);
   }
@@ -845,13 +866,20 @@ if (typeof document !== 'undefined') {
     gameOver = Chess.gameStatus(state, positionCounts).over;
     render();
     if (gameOver) showEnd();
-    else if (isComputerTurn()) setTimeout(computerMove, 250);
+    else if (isComputerTurn()) scheduleComputer();
   }
 
+  function scheduleComputer() { computerTimer = setTimeout(computerMove, 250); }
+  // Must be called before anything else changes the position.
+  function cancelComputer() {
+    clearTimeout(computerTimer);
+    computerTimer = null; busy = false;
+  }
   function computerMove() {
     if (gameOver) return;
     busy = true; render();
-    setTimeout(() => {
+    computerTimer = setTimeout(() => {
+      computerTimer = null;
       const m = Chess.bestMove(state, depthFor(difficulty()), difficulty() === 'easy' ? 0.25 : 0);
       busy = false;
       if (m) doMove(m);
@@ -916,10 +944,11 @@ if (typeof document !== 'undefined') {
   }
 
   function resetBoard() {
+    cancelComputer();
     state = Chess.initialState();
     history = []; positionCounts = new Map();
     viewPly = 0;
-    clearSelection(); gameOver = false; resigned = null; busy = false;
+    clearSelection(); gameOver = false; resigned = null;
     flipped = mode() === 'computer' && humanColor() === 'b';
     $('promoOverlay').classList.remove('show');
     $('endOverlay').classList.remove('show');
@@ -929,21 +958,29 @@ if (typeof document !== 'undefined') {
     leaveOnline();
     resetBoard();
     if (isOnlineMode()) setInviteStatus('Create an invite, then share the link.');
+    settings = readSettings();
     render(); updateInviteUI();
-    if (isComputerTurn()) setTimeout(computerMove, 250);
+    if (isComputerTurn()) scheduleComputer();
   }
 
-  $('newBtn').addEventListener('click', newGame);
+  const readSettings = () => ({ mode: mode(), difficulty: difficulty(), color: humanColor() });
+  // Ask before throwing away an unfinished game.
+  function confirmLeaving() {
+    const inProgress = !gameOver && (history.length > 0 || Boolean(online && online.joined));
+    return !inProgress || confirm('A game is in progress. Abandon it and start a new one?');
+  }
+
+  $('newBtn').addEventListener('click', () => { if (confirmLeaving()) newGame(); });
   $('againBtn').addEventListener('click', newGame);
   $('flipBtn').addEventListener('click', () => { flipped = !flipped; render(); });
   $('backBtn').addEventListener('click', goBack);
   $('forwardBtn').addEventListener('click', goForward);
   $('undoBtn').addEventListener('click', () => {
-    if (busy || isViewing() || !history.length) return;
+    const steps = undoSteps();
+    if (isViewing() || !steps) return;
+    cancelComputer(); // undoing also calls off a move the computer is about to make
     $('endOverlay').classList.remove('show');
-    // In computer mode undo the pair (human + computer) so it is the human's turn again.
-    const steps = mode() === 'computer' && history.length >= 2 ? 2 : 1;
-    for (let i = 0; i < steps && history.length; i++) {
+    for (let i = 0; i < steps; i++) {
       state = history.pop().state;
     }
     // Rebuild counts by replaying from the initial position through recorded moves.
@@ -970,6 +1007,7 @@ if (typeof document !== 'undefined') {
       return;
     }
     if (gameOver || isViewing() || !history.length) return;
+    cancelComputer();
     // Against the computer the human resigns; on a shared screen, the side to move.
     resigned = mode() === 'computer' ? humanColor() : state.turn;
     gameOver = true; render(); showEnd();
@@ -988,12 +1026,19 @@ if (typeof document !== 'undefined') {
     setTimeout(() => $('copyInviteBtn').textContent = 'Copy share link', 1200);
   });
   for (const id of ['mode', 'difficulty', 'color'])
-    $(id).addEventListener('change', newGame);
+    $(id).addEventListener('change', () => {
+      const chosen = $(id).value;
+      $(id).value = settings[id]; // the current game is still under the old setting
+      if (!confirmLeaving()) return;
+      $(id).value = chosen;
+      newGame();
+    });
 
+  settings = readSettings();
   notePosition();
   render();
   updateInviteUI();
-  joinInviteFromUrl(); // ?invite=<room> joins (or rejoins, with &k=<token>) as White or Black
+  joinInviteFromUrl(); // ?invite=<room> joins (or rejoins, with a saved token or &k=<token>) as White or Black
 }
 </script>
 </body>

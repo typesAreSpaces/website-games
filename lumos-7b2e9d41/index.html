@@ -70,7 +70,8 @@
   .hypform { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
   .modeblock { background: #0d1116; border: 1px solid #2d3945; border-radius: 10px; padding: 14px 16px; }
   .modeblock h4 { margin: 0 0 10px; font-size: 1.1rem; }
-  .grid2 { display: grid; grid-template-columns: auto auto; gap: 6px 8px; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 6px 8px; align-items: center; }
+  .grid2 > span { grid-column: 1 / -1; } /* the label gets its own row, so the inputs form a 2x2 matrix */
   .grid2 input { width: 100px; font-family: var(--mono); font-size: 1.05rem; }
   .delta-grid { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 8px; }
   footer { max-width: 1480px; margin: 0 auto; padding: 0 20px 32px; color: var(--muted); font-size: .9rem; }

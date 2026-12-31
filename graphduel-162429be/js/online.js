@@ -24,9 +24,17 @@ async function request(body) {
   return data;
 }
 
+/*
+ * The secret token that proves which player this is. It is kept in
+ * localStorage, so reopening the invite link in the same browser returns the
+ * player to their seat.
+ */
 const storageKey = room => 'graphduel-invite:' + room;
 function savedToken(room) {
-  try { return sessionStorage.getItem(storageKey(room)); } catch { return null; }
+  try { return localStorage.getItem(storageKey(room)); } catch { return null; }
+}
+function saveToken(room, token) {
+  try { localStorage.setItem(storageKey(room), token); return true; } catch { return false; }
 }
 
 /* onStatus(text, isError); onChange() after the connection state changes. */
@@ -41,7 +49,7 @@ export function createOnline({ onSnapshot, onStatus, onChange }) {
   function leave() {
     clearTimeout(timer);
     if (session?.room) {
-      try { sessionStorage.removeItem(storageKey(session.room)); } catch {}
+      try { localStorage.removeItem(storageKey(session.room)); } catch {}
       setUrl('');
     }
     session = null;
@@ -98,8 +106,9 @@ export function createOnline({ onSnapshot, onStatus, onChange }) {
       if (session !== mine) return;
       const { room, token, player } = snapshot;
       Object.assign(mine, { room, token, player, joined: true });
-      try { sessionStorage.setItem(storageKey(room), token); } catch {}
-      setUrl(`?invite=${room}&k=${token}`); // private: lets this player reload or come back
+      // Keep the token out of the address bar, where it could be shared by
+      // mistake, unless this browser refuses to store it.
+      setUrl(saveToken(room, token) ? `?invite=${room}` : `?invite=${room}&k=${token}`);
       receive(snapshot);
       onChange();
       schedule();
