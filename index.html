@@ -1,3 +1,58 @@
 <!doctype html>
-<!-- Deliberately blank: stops the server from listing the unlinked games. -->
-<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow"><title>Not listed</title></head><body></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Games</title>
+<link rel="icon" type="image/svg+xml" href="../images/J.svg">
+<script>
+  // Follow the site's light/dark toggle, otherwise the system preference.
+  (() => {
+    const dark = matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      let theme = null;
+      try { theme = localStorage.getItem('theme'); } catch {}
+      document.documentElement.dataset.theme = theme || (dark.matches ? 'dark' : 'light');
+    };
+    apply();
+    dark.addEventListener('change', apply);
+    addEventListener('storage', apply);
+  })();
+</script>
+<style>
+  :root { --bg: #fdfbf7; --panel: #f4efe6; --border: #d4cab8; --text: #32302f; --muted: #6b6056; --accent: #076678; }
+  html[data-theme="dark"] { --bg: #1d2021; --panel: #282828; --border: #504945; --text: #ebdbb2; --muted: #bdae93; --accent: #fabd2f;
+                            color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { max-width: 720px; margin: 0 auto; padding: 24px 16px; background: var(--bg); color: var(--text);
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.45; }
+  h1 { margin: 0 0 16px; font-size: 1.8rem; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+  a { display: block; padding: 16px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; color: inherit; text-decoration: none; }
+  a:hover { border-color: var(--accent); }
+  a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  h2 { margin: 0 0 4px; font-size: 1.15rem; color: var(--accent); }
+  p { margin: 0; color: var(--muted); }
+</style>
+</head>
+<body>
+<h1>Games</h1>
+<!-- To add a game, copy one <li>. -->
+<ul>
+  <li><a href="kinghunt-9d4e2f7a/">
+    <h2>Chess</h2>
+    <p>Full rules. Play the computer, a friend on the same screen, or a friend online by invite.</p>
+  </a></li>
+  <li><a href="graphduel-162429be/">
+    <h2>Graph Duel</h2>
+    <p>Move your pieces along a graph and reach the opponent's home first. Computer, same screen or online by invite.</p>
+  </a></li>
+  <li><a href="lumos-7b2e9d41/">
+    <h2>Lumos</h2>
+    <p>A one-player puzzle: ask queries to work out a hidden switched linear system, or watch an algorithm learn it.</p>
+  </a></li>
+</ul>
+</body>
+</html>
