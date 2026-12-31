@@ -49,6 +49,13 @@
     <fieldset>
       <legend>Game setup</legend>
       <div class="row"><label for="map">Map</label><select id="map"></select></div>
+      <div class="row"><label for="rules">Rules</label>
+        <select id="rules">
+          <option value="standard" selected>Standard</option>
+          <option value="capture">Capture</option>
+          <option value="no-backtrack">No-backtrack</option>
+          <option value="capture-no-backtrack">Capture + no-backtrack</option>
+        </select></div>
       <div class="row"><label for="mode">Opponent</label>
         <select id="mode">
           <option value="computer" selected>Computer</option>
@@ -74,12 +81,13 @@
       <summary>Rules</summary>
       <ul>
         <li>Each player has three pieces. Player 1 moves first, then turns alternate.</li>
-        <li>On your turn, move exactly one piece along an edge to an adjacent, empty vertex. You cannot jump, capture or pass.</li>
-        <li>Player 1's home is B and Player 2's home is K, both circled.</li>
-        <li><strong>You win</strong> as soon as one of your pieces reaches the opponent's home.</li>
+        <li>On your turn, move exactly one piece along an edge to an adjacent vertex. You cannot jump or pass. In <strong>Standard</strong> the destination must be empty. In <strong>Capture</strong> you may also move onto an adjacent opponent piece to remove it; the turn then passes as usual, with no extra move.</li>
+        <li><strong>No-backtrack</strong> (on its own or combined with Capture) forbids a piece from moving back to the vertex it just came from. It is still legal on the piece's next move, once it has moved elsewhere.</li>
+        <li>Each map has two circled home vertices, one for each player (for example B and K on most maps, B and N on the 5&times;3 grid).</li>
+        <li><strong>You win</strong> as soon as one of your pieces reaches the opponent's home. In Capture, you also win by capturing every opponent piece.</li>
         <li><strong>It is a draw</strong> if the player to move has no legal move, or if the same position with the same player to move occurs three times.</li>
       </ul>
-      <p class="muted">These rules are experimental: a player can defend by never leaving home.</p>
+      <p class="muted">Standard rules are experimental: a player can defend by never leaving home. Capture breaks that defence, since a piece sitting on its own home can be taken. No-backtrack alone still allows a draw — pieces get trapped — but combined with Capture it is the only tested combination that is decisive on both original maps.</p>
     </details>
 
     <div class="card">
@@ -88,6 +96,116 @@
     </div>
   </aside>
 </main>
+
+<section class="theory">
+  <h2>Why these rules and maps? What the experiments found</h2>
+  <p>Before shipping the variants above, each map and rule combination was tested with three
+     different measures, kept separate because they answer different questions.
+     <strong>Exhaustive solving</strong> plays optimally on both sides and reports the result
+     from the starting position (and what share of all reachable states are draws), up to a
+     cap of 400,000 states. <strong>Uniform-random play</strong> picks a legal move at random:
+     1,200 games per map and rule set, capped at 200 plies. <strong>Greedy play</strong> always
+     moves the piece closest to the enemy home: 300 games per map and rule set. The greedy
+     heuristic is not search &mdash; the computer opponent in the game above uses a
+     depth-limited negamax &mdash; so the greedy column is a baseline, not a prediction of
+     games against the AI.</p>
+
+  <h3>Optimal play</h3>
+  <p>Under standard rules every shipped map is a draw with perfect play: a player can defend by
+     staying home, because an occupied home vertex blocks the opponent, and the defender never
+     has to move. Capture breaks that defence &mdash; a piece sitting on its own home can be
+     taken &mdash; which is why the share of drawn states collapses (for example from 39.8% to
+     10.6% on <em>with-center</em>, 41.5% to 1.9% on <em>double-bridge</em>, 40.5% to 18.5%
+     on <em>wide</em>) even though capture alone is still a draw on six of the seven maps.
+     Only <em>grid-5x3</em> is decisive under capture alone (Player 2 wins; no drawn states).
+     No-backtrack on its own is still a draw on both original maps and mostly ends by trapping
+     pieces. The combination, capture + no-backtrack, is the only tested combination that is
+     decisive on both original maps. On the five newer maps its exhaustive result is
+     <strong>unknown</strong>: the state space exceeded the 400,000-state cap, so do not read
+     the simulated-play columns below as proof of a forced win there.</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Map</th><th>Standard</th><th>Capture</th><th>Capture + no-backtrack</th></tr></thead>
+    <tbody>
+      <tr><td>with-center</td><td>Draw (39.8% of states draw)</td><td>Draw (10.6%)</td><td>Player 2 wins (2.3%)</td></tr>
+      <tr><td>without-center</td><td>Draw (41.3%)</td><td>Draw (9.1%)</td><td>Player 1 wins (4.1%)</td></tr>
+      <tr><td>double-bridge</td><td>Draw (41.5%)</td><td>Draw (1.9%)</td><td>Unknown &mdash; capped at 400,000 states</td></tr>
+      <tr><td>wide</td><td>Draw (40.5%)</td><td>Draw (18.5%)</td><td>Unknown &mdash; capped</td></tr>
+      <tr><td>hub</td><td>Draw (40.5%)</td><td>Draw (4.1%)</td><td>Unknown &mdash; capped</td></tr>
+      <tr><td>grid-5x3</td><td>Draw (37.2%)</td><td>Player 2 wins (0.0%)</td><td>Unknown &mdash; capped</td></tr>
+      <tr><td>tilted</td><td>Draw (41.3%)</td><td>Draw (2.7%)</td><td>Unknown &mdash; capped</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Simulated play: Player 1 win / Player 2 win / draw (%, mean plies)</h3>
+  <p>Pooled over all seven maps, random play goes from 25.2% / 24.1% / 50.7% draws under
+     standard rules to 35.0% / 34.7% / 30.4% under capture and 47.7% / 47.0% / 5.4% under
+     capture + no-backtrack, with mean game length falling from 77.2 to 48.9 to 26.9 plies.
+     Under the greedy heuristic, capture and capture + no-backtrack coincide exactly on every
+     map &mdash; the heuristic never reverses a move, so no-backtrack never binds &mdash;
+     which is a property of the heuristic, not evidence that the rule is redundant.</p>
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Map</th><th>Rules</th><th>Random P1 / P2 / draw</th><th>Greedy P1 / P2 / draw</th><th>Mean plies (random)</th></tr></thead>
+    <tbody>
+      <tr><td>with-center</td><td>Standard</td><td>7.5 / 7.5 / 85.0</td><td>0.0 / 0.0 / 100.0</td><td>86.8</td></tr>
+      <tr><td>with-center</td><td>Capture</td><td>21.3 / 20.8 / 58.0</td><td>53.3 / 46.7 / 0.0</td><td>66.4</td></tr>
+      <tr><td>with-center</td><td>Capture + no-backtrack</td><td>37.9 / 52.7 / 9.4</td><td>53.3 / 46.7 / 0.0</td><td>29.8</td></tr>
+      <tr><td>without-center</td><td>Standard</td><td>10.9 / 10.7 / 78.4</td><td>0.0 / 0.0 / 100.0</td><td>69.3</td></tr>
+      <tr><td>without-center</td><td>Capture</td><td>26.7 / 27.3 / 46.1</td><td>100.0 / 0.0 / 0.0</td><td>51.8</td></tr>
+      <tr><td>without-center</td><td>Capture + no-backtrack</td><td>49.6 / 41.1 / 9.3</td><td>100.0 / 0.0 / 0.0</td><td>25.2</td></tr>
+      <tr><td>double-bridge</td><td>Standard</td><td>23.4 / 22.5 / 54.1</td><td>63.3 / 20.0 / 16.7</td><td>66.3</td></tr>
+      <tr><td>double-bridge</td><td>Capture</td><td>40.5 / 34.6 / 24.9</td><td>100.0 / 0.0 / 0.0</td><td>38.7</td></tr>
+      <tr><td>double-bridge</td><td>Capture + no-backtrack</td><td>53.2 / 44.8 / 2.0</td><td>100.0 / 0.0 / 0.0</td><td>20.5</td></tr>
+      <tr><td>wide</td><td>Standard</td><td>32.8 / 30.0 / 37.2</td><td>0.0 / 0.0 / 100.0</td><td>75.9</td></tr>
+      <tr><td>wide</td><td>Capture</td><td>36.7 / 39.2 / 24.2</td><td>0.0 / 100.0 / 0.0</td><td>49.6</td></tr>
+      <tr><td>wide</td><td>Capture + no-backtrack</td><td>47.0 / 46.0 / 7.0</td><td>0.0 / 100.0 / 0.0</td><td>36.6</td></tr>
+      <tr><td>hub</td><td>Standard</td><td>35.3 / 36.5 / 28.2</td><td>64.0 / 36.0 / 0.0</td><td>94.0</td></tr>
+      <tr><td>hub</td><td>Capture</td><td>42.4 / 40.4 / 17.2</td><td>0.0 / 100.0 / 0.0</td><td>44.7</td></tr>
+      <tr><td>hub</td><td>Capture + no-backtrack</td><td>48.8 / 48.4 / 2.8</td><td>0.0 / 100.0 / 0.0</td><td>26.5</td></tr>
+      <tr><td>grid-5x3</td><td>Standard</td><td>47.3 / 40.3 / 12.5</td><td>26.3 / 72.7 / 1.0</td><td>71.7</td></tr>
+      <tr><td>grid-5x3</td><td>Capture</td><td>42.6 / 44.5 / 12.9</td><td>69.3 / 30.7 / 0.0</td><td>47.8</td></tr>
+      <tr><td>grid-5x3</td><td>Capture + no-backtrack</td><td>52.7 / 47.2 / 0.2</td><td>69.3 / 30.7 / 0.0</td><td>26.6</td></tr>
+      <tr><td>tilted</td><td>Standard</td><td>19.1 / 21.3 / 59.6</td><td>35.7 / 57.3 / 7.0</td><td>76.7</td></tr>
+      <tr><td>tilted</td><td>Capture</td><td>34.7 / 36.1 / 29.3</td><td>0.0 / 100.0 / 0.0</td><td>43.6</td></tr>
+      <tr><td>tilted</td><td>Capture + no-backtrack</td><td>44.6 / 48.7 / 6.8</td><td>0.0 / 100.0 / 0.0</td><td>22.8</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Ideas tested and rejected</h3>
+  <ul>
+    <li><strong>Deleting a piece after it shuttles back and forth twice</strong> looks decisive
+        under random play (draws fall to about 3&ndash;5%) but a policy that simply avoids the
+        second reversal draws 97.7&ndash;100% of the time, and its state space was too large to
+        solve exhaustively. Not shipped.</li>
+    <li><strong>No-backtrack alone</strong> (banning the immediate reversal) still solves to a
+        draw on both original maps and traps pieces in about 13&ndash;18 plies. It is shipped
+        as an option because it combines well with capture, not because it works alone.</li>
+    <li><strong>No-revisit and edge-once</strong> (never re-enter a vertex, or never reuse an
+        edge) usually end quickly &mdash; mean game length is under 16 plies on most maps &mdash;
+        mostly by trapping, not by racing home.</li>
+    <li><strong>One-way bridges, sudden death at 40 plies, and capture with an extra turn</strong>
+        reduced draws only modestly, or did so arbitrarily, and added rules without a clear
+        payoff over capture.</li>
+    <li><strong>A poison centre</strong> &mdash; a hazard vertex that deletes any piece landing
+        on it &mdash; was degenerate: 97.6% of states are draws under standard rules, since the
+        centre becomes unusable. Excluded entirely.</li>
+  </ul>
+
+  <p><strong>Recommendation.</strong> For a game that usually ends in a result, pick
+     <strong>capture + no-backtrack</strong> on either original map &mdash; the only pairing
+     proven decisive under optimal play &mdash; or <strong>capture</strong> on
+     <em>double-bridge</em>, <em>hub</em> or <em>grid-5x3</em>, where capture alone already
+     removes almost every drawn state. Keep standard rules if you want the original game:
+     it is a draw under optimal play, and the maps are designed so that the home defence
+     works.</p>
+  <p class="muted">Method notes: repetition in the shipped game (and in the experiments) is
+     counted on occupancy alone &mdash; the no-backtrack trail does not affect repetition.
+     Random play is weak play, so its draw rate overstates how often a careful player would
+     draw; exhaustive results, where available, are authoritative.</p>
+</section>
 
 <footer>Unlinked page &mdash; kept out of the site navigation and search index on purpose.</footer>
 

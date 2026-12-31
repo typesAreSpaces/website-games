@@ -4,8 +4,12 @@
  * Two layers:
  *
  *  1. Positions. A state is an immutable plain object
- *       { mapId, player1: [...], player2: [...], currentPlayer, moveCount }
- *     Everything a search or an exhaustive analysis needs is here.
+ *       { mapId, player1: [...], player2: [...], currentPlayer, moveCount, prev }
+ *     `prev` maps each occupied vertex to the vertex its piece came from on
+ *     its last move (absent for pieces that have not moved). It exists only
+ *     for no-backtrack rules; repetition is counted on occupancy alone, as
+ *     in the experiments. Everything a search or an exhaustive analysis
+ *     needs is here.
  *
  *  2. Games. A game is a sequence of positions with repetition counts, for
  *     what one position cannot know: threefold repetition and undo.
@@ -20,12 +24,13 @@ const finished = (winner, reason) => Object.freeze({ over: true, winner, reason 
 
 /* ---- Positions ---- */
 
-function makeState(mapId, player1, player2, currentPlayer, moveCount) {
+function makeState(mapId, player1, player2, currentPlayer, moveCount, prev = {}) {
   return Object.freeze({
     mapId,
     player1: Object.freeze([...player1].sort()),
     player2: Object.freeze([...player2].sort()),
     currentPlayer, moveCount,
+    prev: Object.freeze({ ...prev }),
   });
 }
 
@@ -65,7 +70,12 @@ export function isLegalMove(state, from, to, rules = STANDARD_RULES) {
 export function applyMove(state, from, to, rules = STANDARD_RULES) {
   if (!isLegalMove(state, from, to, rules)) throw new RangeError(`Illegal move: ${from}-${to}`);
   const { player1, player2 } = rules.movePieces(getMap(state.mapId), state, from, to);
-  return makeState(state.mapId, player1, player2, opponentOf(state.currentPlayer), state.moveCount + 1);
+  // The moved piece's trail moves with it; a captured piece's trail goes too.
+  const prev = { ...(state.prev ?? {}) };
+  delete prev[from];
+  delete prev[to];
+  prev[to] = from;
+  return makeState(state.mapId, player1, player2, opponentOf(state.currentPlayer), state.moveCount + 1, prev);
 }
 
 /*
@@ -73,8 +83,9 @@ export function applyMove(state, from, to, rules = STANDARD_RULES) {
  * often this position has occurred; a lone position counts once.
  */
 export function getGameResult(state, repetitions = 1, rules = STANDARD_RULES) {
-  const winner = rules.winner(getMap(state.mapId), state);
-  if (winner !== null) return finished(winner, 'home-reached');
+  const map = getMap(state.mapId);
+  const winner = rules.winner(map, state);
+  if (winner !== null) return finished(winner, rules.winReason ? rules.winReason(map, state) : 'home-reached');
   if (getLegalMoves(state, rules).length === 0) return finished(null, 'no-legal-moves');
   if (repetitions >= rules.repetitionLimit) return finished(null, 'repetition');
   return ONGOING;
@@ -82,7 +93,8 @@ export function getGameResult(state, repetitions = 1, rules = STANDARD_RULES) {
 
 /*
  * Canonical identifier, e.g. "with-center|A,B,C|J,K,L|1". Order of a player's
- * pieces does not matter, and the move count is deliberately left out.
+ * pieces does not matter, and the move count and `prev` trail are deliberately
+ * left out, so repetition is about the position, not how pieces got there.
  */
 export function serializeState(state) {
   const list = vertices => [...vertices].sort().join(',');

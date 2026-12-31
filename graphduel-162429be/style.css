@@ -16,7 +16,7 @@ html[data-theme="dark"] {
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.45;
        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-header, main, footer { max-width: 1040px; margin: 0 auto; padding: 12px 16px; }
+header, main, footer, .theory { max-width: 1040px; margin: 0 auto; padding: 12px 16px; }
 header { padding-top: 24px; }
 header h1 { margin: 0; font-size: 1.8rem; }
 header p { margin: 6px 0 0; color: var(--muted); }
@@ -90,3 +90,14 @@ dialog { background: var(--panel); color: var(--text); border: 1px solid var(--b
 dialog::backdrop { background: rgba(0, 0, 0, .55); }
 dialog h2 { margin: 0; }
 dialog .row { justify-content: center; }
+
+.theory { padding-bottom: 24px; }
+.theory h2 { margin: 24px 0 8px; font-size: 1.4rem; }
+.theory h3 { margin: 20px 0 8px; font-size: 1.1rem; }
+.theory p { margin: 8px 0; }
+.theory ul { margin: 8px 0; padding-left: 1.2em; }
+.table-scroll { overflow-x: auto; }
+.theory table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; font-size: .95rem; }
+.theory th, .theory td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+.theory th { background: var(--panel); }
+.theory tr:last-child td { border-bottom: none; }

@@ -26,6 +26,11 @@ const RECTANGLES = [
 const homes = { 1: 'B', 2: 'K' };
 const starts = { 1: ['A', 'B', 'C'], 2: ['J', 'K', 'L'] };
 
+const GRID_ROWS = [['A', 'B', 'C'], ['D', 'E', 'F'], ['G', 'H', 'I'], ['J', 'K', 'L'], ['M', 'N', 'O']];
+const GRID_EDGES = [];
+for (const row of GRID_ROWS) for (let i = 0; i < row.length - 1; i++) GRID_EDGES.push([row[i], row[i + 1]]);
+for (let r = 0; r < GRID_ROWS.length - 1; r++) for (let c = 0; c < 3; c++) GRID_EDGES.push([GRID_ROWS[r][c], GRID_ROWS[r + 1][c]]);
+
 export const MAPS = Object.freeze({
   'with-center': defineMap({
     id: 'with-center', name: 'A – central vertex',
@@ -34,6 +39,28 @@ export const MAPS = Object.freeze({
   'without-center': defineMap({
     id: 'without-center', name: 'B – no central vertex',
     edges: [...RECTANGLES, ['E', 'H']], homes, starts,
+  }),
+  'double-bridge': defineMap({
+    id: 'double-bridge', name: 'Two bridges between the rings',
+    edges: [...RECTANGLES, ['E', 'H'], ['F', 'I']], homes, starts,
+  }),
+  'wide': defineMap({
+    id: 'wide', name: 'Diagonal shortcuts inside each ring',
+    edges: [...RECTANGLES, ['E', 'H'], ['A', 'E'], ['C', 'E'], ['J', 'H'], ['L', 'H']],
+    homes, starts,
+  }),
+  'hub': defineMap({
+    id: 'hub', name: 'Central vertex M connected to all four sides',
+    edges: [...RECTANGLES, ['E', 'M'], ['M', 'H'], ['M', 'D'], ['M', 'F'], ['M', 'G'], ['M', 'I']],
+    homes, starts,
+  }),
+  'grid-5x3': defineMap({
+    id: 'grid-5x3', name: 'Plain 5×3 grid, no bottleneck',
+    edges: GRID_EDGES, homes: { 1: 'B', 2: 'N' }, starts: { 1: ['A', 'B', 'C'], 2: ['M', 'N', 'O'] },
+  }),
+  'tilted': defineMap({
+    id: 'tilted', name: 'Asymmetric: P1 gets an extra D–H shortcut',
+    edges: [...RECTANGLES, ['E', 'H'], ['D', 'H']], homes, starts,
   }),
 });
 

@@ -6,15 +6,26 @@ const SVG = 'http://www.w3.org/2000/svg';
 const MARGIN = 55, COLUMN = 150, ROW = 105;
 
 /* [column, row] of every vertex. */
+const WITH_CENTER = {
+  A: [0, 0], B: [1, 0], C: [2, 0], D: [0, 1], E: [1, 1], F: [2, 1], M: [1, 2],
+  G: [0, 3], H: [1, 3], I: [2, 3], J: [0, 4], K: [1, 4], L: [2, 4],
+};
+const WITHOUT_CENTER = {
+  A: [0, 0], B: [1, 0], C: [2, 0], D: [0, 1], E: [1, 1], F: [2, 1],
+  G: [0, 2], H: [1, 2], I: [2, 2], J: [0, 3], K: [1, 3], L: [2, 3],
+};
 const LAYOUTS = {
-  'with-center': {
-    A: [0, 0], B: [1, 0], C: [2, 0], D: [0, 1], E: [1, 1], F: [2, 1], M: [1, 2],
-    G: [0, 3], H: [1, 3], I: [2, 3], J: [0, 4], K: [1, 4], L: [2, 4],
-  },
-  'without-center': {
+  'with-center': WITH_CENTER,
+  'without-center': WITHOUT_CENTER,
+  'double-bridge': WITHOUT_CENTER,
+  'wide': WITHOUT_CENTER,
+  'hub': WITH_CENTER,
+  'grid-5x3': {
     A: [0, 0], B: [1, 0], C: [2, 0], D: [0, 1], E: [1, 1], F: [2, 1],
     G: [0, 2], H: [1, 2], I: [2, 2], J: [0, 3], K: [1, 3], L: [2, 3],
+    M: [0, 4], N: [1, 4], O: [2, 4],
   },
+  'tilted': WITHOUT_CENTER,
 };
 
 function element(name, attributes = {}, ...children) {
@@ -73,6 +84,14 @@ export function createBoardView(svg, onVertex) {
 
   /* Pieces that are still in place stay; the others slide to the new vertices. */
   function placePieces(player, vertices) {
+    // A captured piece has no vertex left: drop its element entirely.
+    if (pieces[player].length > vertices.length) {
+      pieces[player] = pieces[player].filter(p => {
+        if (vertices.includes(p.vertex)) return true;
+        p.el.remove();
+        return false;
+      });
+    }
     const free = vertices.filter(v => !pieces[player].some(p => p.vertex === v));
     for (const piece of pieces[player]) {
       if (!vertices.includes(piece.vertex)) piece.vertex = free.shift();
@@ -84,6 +103,8 @@ export function createBoardView(svg, onVertex) {
   return {
     update({ map, state, flipped, selected, targets, movable, lastMove }) {
       const key = `${map.id}|${flipped}`;
+      // Undoing over a capture brings a piece back that has no element.
+      if (pieces[1].length < state.player1.length || pieces[2].length < state.player2.length) drawn = null;
       if (drawn !== key) { build(map, flipped, state); drawn = key; }
       placePieces(1, state.player1);
       placePieces(2, state.player2);

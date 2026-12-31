@@ -2,6 +2,7 @@
 import { MAPS, getMap } from './maps.js';
 import { createGame, playMove, undoMove, canPlay, getLegalMoves, getLegalMovesForPiece,
          opponentOf, ownerOf } from './engine.js';
+import { RULES, getRules } from './rules.js';
 import { chooseMove } from './ai.js';
 import { createBoardView } from './board.js';
 import { createInvite, illegalMove } from '../../invite/invite.js';
@@ -11,7 +12,7 @@ const COMPUTER_DELAY_MS = 400;
 
 for (const map of Object.values(MAPS)) $('map').add(new Option(map.name, map.id));
 
-let game = createGame($('map').value);
+let game = createGame($('map').value, getRules($('rules').value));
 let resignedBy = null;    // player who resigned; not part of the engine's rules
 let viewPly = 0;          // moves shown; less than game.moves.length while browsing
 let selected = null;      // selected vertex
@@ -25,7 +26,7 @@ const online = createInvite({
   game: 'graphduel',
   card: $('inviteCard'),
   description: 'Choose a map, then create an invite. You are Player 1; whoever opens the link joins as Player 2.',
-  getSetup: () => $('map').value,
+  getSetup: () => `${$('map').value}|${$('rules').value}`,
   onSnapshot: applySnapshot,
   onChange: render,
 });
@@ -68,12 +69,18 @@ function setGame(next) {
   selected = hint = null;
 }
 
-function resetGame(mapId = $('map').value) {
+/* Invite setups are "mapId|rulesId"; older invites carry only the map. */
+function parseSetup(setup) {
+  const [mapId, rulesId = 'standard'] = String(setup).split('|');
+  return { mapId, rulesId: RULES[rulesId] ? rulesId : 'standard' };
+}
+
+function resetGame(mapId = $('map').value, rulesId = $('rules').value) {
   clearTimeout(computerTimer);
   computerTimer = null;
   $('endDialog').close();
   resignedBy = null;
-  setGame(createGame(mapId));
+  setGame(createGame(mapId, getRules(rulesId)));
 }
 
 /* Start over with the current settings, leaving any online game. */
@@ -120,8 +127,10 @@ function onVertex(vertex) {
 /* Bring the board up to date with the server. Returns whether the game is over. */
 function applySnapshot(snapshot, first) {
   if (first) {
-    $('map').value = snapshot.setup;
-    resetGame(snapshot.setup);
+    const { mapId, rulesId } = parseSetup(snapshot.setup);
+    $('map').value = mapId;
+    $('rules').value = rulesId;
+    resetGame(mapId, rulesId);
     flipped = snapshot.player === 2;
   }
   const wasOver = isOver();
@@ -145,6 +154,7 @@ function resultText() {
   if (resignedBy !== null) return `Player ${resignedBy} resigned. Player ${opponentOf(resignedBy)} wins!`;
   const { winner, reason } = game.result;
   if (reason === 'home-reached') return `Player ${winner} reached ${getMap(game.state.mapId).homes[opponentOf(winner)]} and wins!`;
+  if (reason === 'elimination') return `Player ${winner} captured every piece of Player ${opponentOf(winner)} and wins!`;
   if (reason === 'no-legal-moves') return `Player ${game.state.currentPlayer} has no legal move.`;
   return `The same position occurred ${game.rules.repetitionLimit} times.`;
 }
@@ -205,10 +215,10 @@ function render() {
   $('forwardBtn').disabled = !isViewing();
   $('hintBtn').disabled = !interactive || invite;
   $('resignBtn').disabled = isOver() || isViewing() || (invite ? !session?.joined : game.moves.length === 0);
-  $('map').disabled = invite && session !== null; // fixed once the invite exists
+  $('map').disabled = $('rules').disabled = invite && session !== null; // fixed once the invite exists
   $('difficulty').disabled = $('side').disabled = mode() !== 'computer';
   $('inviteCard').hidden = !invite;
-  settings = { map: $('map').value, mode: mode(), side: $('side').value };
+  settings = { map: $('map').value, mode: mode(), side: $('side').value, rules: $('rules').value };
 }
 
 /* ---- Controls ---- */
@@ -216,8 +226,8 @@ function render() {
 const inProgress = () => !isOver() && (game.moves.length > 0 || Boolean(online.session?.joined));
 const confirmLeaving = () => !inProgress() || confirm('A game is in progress. Abandon it and start a new one?');
 
-/* Map, opponent and side changes restart the game; Cancel restores the setting. */
-for (const id of ['map', 'mode', 'side']) {
+/* Map, rules, opponent and side changes restart the game; Cancel restores the setting. */
+for (const id of ['map', 'mode', 'side', 'rules']) {
   $(id).addEventListener('change', () => {
     const chosen = $(id).value;
     $(id).value = settings[id]; // judge "in progress" under the old setting
