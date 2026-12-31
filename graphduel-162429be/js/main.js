@@ -4,7 +4,7 @@ import { createGame, playMove, undoMove, canPlay, getLegalMoves, getLegalMovesFo
          opponentOf, ownerOf } from './engine.js';
 import { chooseMove } from './ai.js';
 import { createBoardView } from './board.js';
-import { createOnline } from './online.js';
+import { createInvite, illegalMove } from '../../invite/invite.js';
 
 const $ = id => document.getElementById(id);
 const COMPUTER_DELAY_MS = 400;
@@ -21,13 +21,13 @@ let settings = {};        // map, mode and side of the game being shown
 let computerTimer = null; // set while the computer is "thinking"
 
 const board = createBoardView($('board'), onVertex);
-const online = createOnline({
+const online = createInvite({
+  game: 'graphduel',
+  card: $('inviteCard'),
+  description: 'Choose a map, then create an invite. You are Player 1; whoever opens the link joins as Player 2.',
+  getSetup: () => $('map').value,
   onSnapshot: applySnapshot,
   onChange: render,
-  onStatus(text, isError = false) {
-    $('inviteStatus').textContent = text;
-    $('inviteStatus').classList.toggle('error', isError);
-  },
 });
 
 /* ---- Who plays what ---- */
@@ -47,7 +47,7 @@ function controllerOf(player) {
 /* May the person at this screen move a piece right now? */
 function canInteract() {
   if (isOver() || isViewing() || controllerOf(game.state.currentPlayer) !== 'human') return false;
-  return mode() !== 'invite' || (online.session.opponentJoined && !online.session.sending);
+  return mode() !== 'invite' || online.canMove(game.state.currentPlayer);
 }
 
 /* Moves to take back so that a human is to move again; 0 if impossible. */
@@ -81,10 +81,6 @@ function newGame() {
   online.leave();
   resetGame();
   flipped = mode() === 'computer' && localSide() === 2;
-  if (mode() === 'invite') {
-    $('inviteStatus').textContent = 'Create an invite, then share the link.';
-    $('inviteStatus').classList.remove('error');
-  }
   continueGame();
 }
 
@@ -111,7 +107,7 @@ function onVertex(vertex) {
     const move = { from: selected, to: vertex };
     if (mode() !== 'invite') { play(move); return; }
     // Online moves appear on the board once the server has accepted them.
-    online.sendMove(game.moves.length, move).then(render);
+    online.sendMove(game.moves.length, move);
     selected = null;
   } else {
     const own = ownerOf(game.state, vertex) === game.state.currentPlayer;
@@ -122,12 +118,10 @@ function onVertex(vertex) {
 }
 
 /* Bring the board up to date with the server. Returns whether the game is over. */
-function applySnapshot(snapshot) {
-  const first = !online.session.synced;
+function applySnapshot(snapshot, first) {
   if (first) {
-    online.session.synced = true;
-    $('map').value = snapshot.map;
-    resetGame(snapshot.map);
+    $('map').value = snapshot.setup;
+    resetGame(snapshot.setup);
     flipped = snapshot.player === 2;
   }
   const wasOver = isOver();
@@ -135,9 +129,7 @@ function applySnapshot(snapshot) {
   // A late, older reply has nothing new, so this does nothing.
   for (const { from, to } of snapshot.moves.slice(game.moves.length)) {
     if (next.result.over) break;
-    if (!canPlay(next, from, to)) {
-      throw Object.assign(new Error('The game was stopped: an illegal move was received.'), { code: 'illegal' });
-    }
+    if (!canPlay(next, from, to)) throw illegalMove();
     next = playMove(next, from, to);
   }
   if (next !== game) setGame(next);
@@ -216,9 +208,6 @@ function render() {
   $('map').disabled = invite && session !== null; // fixed once the invite exists
   $('difficulty').disabled = $('side').disabled = mode() !== 'computer';
   $('inviteCard').hidden = !invite;
-  $('createInviteBtn').disabled = session !== null;
-  $('copyInviteBtn').disabled = !session?.joined;
-  $('shareLink').value = online.shareUrl;
   settings = { map: $('map').value, mode: mode(), side: $('side').value };
 }
 
@@ -276,20 +265,12 @@ $('resignBtn').addEventListener('click', () => {
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && selected !== null) { selected = hint = null; render(); }
 });
-$('createInviteBtn').addEventListener('click', () => online.create($('map').value));
-$('copyInviteBtn').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText($('shareLink').value); }
-  catch { $('shareLink').select(); document.execCommand('copy'); }
-  $('copyInviteBtn').textContent = 'Copied!';
-  setTimeout(() => { $('copyInviteBtn').textContent = 'Copy share link'; }, 1200);
-});
 
 /* ---- Start ---- */
 
-const params = new URLSearchParams(location.search);
-if (params.get('invite')) {
+if (online.openedFromLink) {
   $('mode').value = 'invite';
-  online.join(params.get('invite'), params.get('k'));
+  online.joinFromUrl();
 } else {
   newGame(); // also picks up settings the browser restored on reload
 }

@@ -82,6 +82,9 @@
   .promo-btns.white button { color: #fff; text-shadow: -1px 0 0 #000, 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000; }
   .thinking { color: var(--accent); font-style: italic; }
   .invite-status { color: var(--muted); min-height: 1.4em; }
+  .muted { color: var(--muted); }
+  #inviteCard p { margin: 0 0 10px; }
+  #shareLink { width: 100%; margin-bottom: 8px; }
   .invite-status.error { color: #ff8080; }
   footer { max-width: 1180px; margin: 0 auto; padding: 0 16px 30px; color: var(--muted); font-size: .85rem; }
 </style>
@@ -129,16 +132,7 @@
         </select></div>
     </fieldset>
 
-    <div class="card" id="inviteCard" hidden>
-      <h2>Invite a friend</h2>
-      <p style="margin: 0 0 10px; color: var(--muted)">You play White. Share the link below &mdash; the other player joins as Black. Each player can only move their own pieces, only on their turn. An invite expires after 24 hours without a move.</p>
-      <div class="row">
-        <button id="createInviteBtn" class="primary">Create invite</button>
-        <button id="copyInviteBtn" disabled>Copy share link</button>
-      </div>
-      <div class="row"><input id="shareLink" type="text" readonly aria-label="Share link" placeholder="No invite yet"></div>
-      <div class="invite-status" id="inviteStatus" aria-live="polite">Create an invite, then share the link.</div>
-    </div>
+    <div class="card" id="inviteCard" hidden></div>
 
     <div class="card">
       <h2>Captured</h2>
@@ -510,9 +504,9 @@ const Chess = (() => {
 /* ENGINE-END */
 </script>
 
-<script>
-'use strict';
-if (typeof document !== 'undefined') {
+<script type="module">
+import { createInvite, illegalMove } from '../invite/invite.js';
+{
   const $ = id => document.getElementById(id);
   const boardEl = $('board'), statusEl = $('status'), movesEl = $('moves');
   const capWhiteEl = $('capWhite'), capBlackEl = $('capBlack'), materialEl = $('material');
@@ -530,9 +524,6 @@ if (typeof document !== 'undefined') {
   let computerTimer = null;      // the computer's pending move, if any
   let settings = {};             // opponent, difficulty and colour of the current game
   let pendingPromotion = null;   // { from, to, moves }
-  // Online ("Invite") session. Local moves are sent to the server and only
-  // appear on the board once it has accepted them.
-  let online = null;             // { room, token, color, joined, opponentJoined, sending, pollTimer, troubled }
 
   const mode = () => $('mode').value;
   const difficulty = () => $('difficulty').value;
@@ -541,122 +532,26 @@ if (typeof document !== 'undefined') {
   const depthFor = d => d === 'easy' ? 1 : d === 'hard' ? 3 : 2;
   const isOnlineMode = () => mode() === 'invite';
 
-  function setInviteStatus(text, isError) {
-    const el = $('inviteStatus');
-    el.textContent = text;
-    el.classList.toggle('error', Boolean(isError));
-  }
-  // The secret token that proves which player this is. It is kept in
-  // localStorage, so reopening the invite link in the same browser returns the
-  // player to their seat. Returns whether it could be saved.
-  function inviteStore(key, value) {
-    try { value === undefined ? localStorage.removeItem(key) : localStorage.setItem(key, value); return true; }
-    catch { return false; }
-  }
-  function inviteToken(room) {
-    try { return localStorage.getItem('chess-invite:' + room); } catch { return null; }
-  }
-  function shareUrl(room) {
-    return location.origin + location.pathname + '?invite=' + encodeURIComponent(room);
-  }
-  function privateUrl(room, token) {
-    return '?invite=' + encodeURIComponent(room) + '&k=' + encodeURIComponent(token);
-  }
-  function setUrl(query) {
-    try { window.history.replaceState(null, '', location.pathname + query); } catch {}
-  }
-  function updateInviteUI() {
-    $('inviteCard').hidden = !isOnlineMode();
-    $('difficulty').disabled = isOnlineMode();
-    $('color').disabled = isOnlineMode();
-    $('createInviteBtn').disabled = Boolean(online) || !isOnlineMode();
-    $('copyInviteBtn').disabled = !online || !online.joined || !online.room;
-    if (online && online.room) $('shareLink').value = shareUrl(online.room);
-    else $('shareLink').value = '';
-  }
-  // Online play talks to api.php with ordinary HTTPS requests: one request per
-  // action, plus a short poll for the opponent's moves. Every request has a
-  // timeout, so a bad network shows an error instead of hanging the page.
-  const POLL_MS = 1500, POLL_HIDDEN_MS = 5000, REQUEST_TIMEOUT_MS = 10000;
-  async function api(body) {
-    const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
-    let data;
-    try {
-      const res = await fetch('api.php', { method: 'POST', cache: 'no-store', signal: abort.signal,
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      data = await res.json();
-    } catch {
-      throw Object.assign(new Error('Could not reach the game server. Check your connection and try again.'), { code: 'network' });
-    } finally { clearTimeout(timer); }
-    if (!data.ok) throw Object.assign(new Error(data.message), { code: data.code });
-    return data;
-  }
-  async function startOnline(action, room, token) {
-    leaveOnline();
-    const session = online = { room, token, color: null, joined: false, opponentJoined: false,
-                               sending: false, pollTimer: null, troubled: false };
-    setInviteStatus(action === 'create' ? 'Creating invite…' : 'Joining invite…');
-    updateInviteUI();
-    try {
-      const snap = await api({ action, room: room || undefined, token: token || undefined });
-      if (online !== session) return; // the player started something else meanwhile
-      Object.assign(session, { room: snap.room, token: snap.token, color: snap.color, joined: true });
-      // Keep the token out of the address bar, where it could be shared by
-      // mistake, unless this browser refuses to store it.
-      const saved = inviteStore('chess-invite:' + snap.room, snap.token);
-      setUrl(saved ? '?invite=' + encodeURIComponent(snap.room) : privateUrl(snap.room, snap.token));
-      resetBoard();
-      flipped = snap.color === 'b';
-      applySnapshot(snap);
-      showOnlineStatus();
-      schedulePoll();
-    } catch (err) {
-      if (online !== session) return;
-      online = null;
-      setInviteStatus(err.message, true);
-    }
-    render(); updateInviteUI();
-  }
-  function showOnlineStatus() {
-    if (gameOver) setInviteStatus('Game over.');
-    else if (online.opponentJoined) setInviteStatus('Opponent joined — good luck!');
-    else setInviteStatus('You are White. Share the link above; waiting for your opponent…');
-  }
-  function schedulePoll() {
-    if (!online) return;
-    clearTimeout(online.pollTimer);
-    if (online.joined && !gameOver) online.pollTimer = setTimeout(poll, document.hidden ? POLL_HIDDEN_MS : POLL_MS);
-  }
-  async function poll() {
-    const session = online;
-    if (!session || !session.joined || gameOver) return;
-    clearTimeout(session.pollTimer);
-    try {
-      const snap = await api({ action: 'state', room: session.room, token: session.token });
-      if (online !== session) return;
-      applySnapshot(snap);
-      if (session.troubled) { session.troubled = false; showOnlineStatus(); }
-    } catch (err) {
-      if (online !== session) return;
-      if (err.code === 'room_not_found' || err.code === 'bad_token' || err.code === 'illegal') {
-        leaveOnline(); setInviteStatus(err.message, true); render(); updateInviteUI();
-        return;
-      }
-      session.troubled = true;
-      setInviteStatus('Connection problem — retrying…', true);
-    }
-    schedulePoll();
-  }
+  const online = createInvite({
+    game: 'chess',
+    card: $('inviteCard'),
+    description: 'You play White. Share the link below — the other player joins as Black. Each player can only move their own pieces, only on their turn.',
+    onSnapshot: applySnapshot,
+    onChange: () => render(),
+  });
+  const playerOf = color => color === 'w' ? 1 : 2;
+
   // Add whatever the server has that this board does not. A late, older
-  // response has nothing new, so it is harmless.
-  function applySnapshot(snap) {
-    if (gameOver) return;
-    let changed = false;
+  // response has nothing new, so it is harmless. Returns whether the game is over.
+  function applySnapshot(snap, first) {
+    if (first) { resetBoard(); flipped = snap.player === 2; }
+    if (gameOver) return true;
+    let changed = first;
     for (const d of snap.moves.slice(history.length)) {
+      if (Chess.gameStatus(state, positionCounts).over) break;
       const m = Chess.legalMoves(state).find(x => x.from === d.from && x.to === d.to &&
         (x.promotion || null) === d.promotion);
-      if (!m) throw Object.assign(new Error('The game was stopped: an illegal move was received.'), { code: 'illegal' });
+      if (!m) throw illegalMove();
       const captured = m.captured || (m.enPassant ? state.board[m.to + (state.turn === 'w' ? 8 : -8)] : null);
       history.push({ state, move: m, san: Chess.toSAN(state, m), captured });
       state = Chess.applyMove(state, m);
@@ -668,48 +563,15 @@ if (typeof document !== 'undefined') {
       clearSelection();
       gameOver = Chess.gameStatus(state, positionCounts).over;
     }
-    if (snap.resignedBy && !gameOver) { resigned = snap.resignedBy; gameOver = true; changed = true; }
-    if (snap.opponentJoined && !online.opponentJoined) { online.opponentJoined = true; showOnlineStatus(); changed = true; }
+    if (snap.resignedBy && !gameOver) { resigned = snap.resignedBy === 1 ? 'w' : 'b'; gameOver = true; changed = true; }
     if (changed) render();
-    if (changed && gameOver) { showOnlineStatus(); showEnd(); }
-  }
-  async function sendAction(body) {
-    const session = online;
-    if (!session || !session.joined || session.sending) return;
-    session.sending = true;
-    try {
-      const snap = await api({ ...body, room: session.room, token: session.token });
-      if (online !== session) return;
-      applySnapshot(snap);
-      if (!gameOver) showOnlineStatus();
-    } catch (err) {
-      if (online !== session) return;
-      setInviteStatus(err.message, true);
-      session.troubled = true; // the next good poll resyncs and clears this
-    } finally { session.sending = false; }
-    schedulePoll();
+    if (changed && gameOver) showEnd();
+    return gameOver;
   }
   function sendMove(m) {
-    sendAction({ action: 'move', ply: history.length, from: m.from, to: m.to, promotion: m.promotion });
+    clearSelection(); render();
+    online.sendMove(history.length, { from: m.from, to: m.to, promotion: m.promotion });
   }
-  function leaveOnline() {
-    if (!online) return;
-    clearTimeout(online.pollTimer);
-    if (online.room) { inviteStore('chess-invite:' + online.room, undefined); setUrl(''); }
-    online = null; // replies still in flight are ignored from here on
-  }
-  function createInvite() {
-    if (!online) startOnline('create');
-  }
-  function joinInviteFromUrl() {
-    const params = new URLSearchParams(location.search);
-    const room = params.get('invite');
-    if (!room) return;
-    $('mode').value = 'invite';
-    settings = readSettings();
-    startOnline('join', room, params.get('k') || inviteToken(room));
-  }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 
   function notePosition() {
     const k = Chess.positionKey(state);
@@ -776,7 +638,7 @@ if (typeof document !== 'undefined') {
 
   // Moves to take back so that a human is to move again; 0 if impossible.
   function undoSteps() {
-    if (online) return 0;
+    if (isOnlineMode()) return 0;
     for (let steps = 1; steps <= history.length; steps++) {
       if (mode() !== 'computer' || history[history.length - steps].state.turn === humanColor()) return steps;
     }
@@ -802,12 +664,14 @@ if (typeof document !== 'undefined') {
       statusEl.innerHTML = 'Game over &mdash; ' + (resigned === 'w' ? 'White resigned. Black wins.' : 'Black resigned. White wins.');
     } else if (st.over) {
       statusEl.innerHTML = 'Game over &mdash; ' + st.reason + '. Result: <strong>' + st.result + '</strong>';
-    } else if (online && online.joined && !online.opponentJoined) {
-      statusEl.innerHTML = 'You are <strong>' + (online.color === 'w' ? 'White' : 'Black') +
+    } else if (isOnlineMode() && !online.session?.joined) {
+      statusEl.innerHTML = 'Create an invite to start an online game.';
+    } else if (isOnlineMode() && !online.session.opponentJoined) {
+      statusEl.innerHTML = 'You are <strong>' + (online.session.player === 1 ? 'White' : 'Black') +
         '</strong>. Waiting for opponent to join&hellip; share the link above.';
-    } else if (online && online.joined) {
+    } else if (isOnlineMode()) {
       statusEl.innerHTML = '<span class="turn">' + (state.turn === 'w' ? 'White' : 'Black') +
-        '</span> to move' + (state.turn === online.color ? ' &mdash; your move' : ' &mdash; opponent\'s move') +
+        '</span> to move' + (playerOf(state.turn) === online.session.player ? ' &mdash; your move' : ' &mdash; opponent\'s move') +
         (st.check ? ' &mdash; <strong style="color:#ff6b6b">check!</strong>' : '');
     } else if (busy) {
       statusEl.innerHTML = '<span class="thinking">Computer is thinking&hellip;</span>';
@@ -851,8 +715,10 @@ if (typeof document !== 'undefined') {
     $('backBtn').disabled = busy || viewPly <= 0;
     $('forwardBtn').disabled = busy || viewPly >= history.length;
     $('undoBtn').disabled = isViewing() || !undoSteps();
-    $('hintBtn').disabled = busy || gameOver || isViewing() || isComputerTurn() || Boolean(online);
-    $('resignBtn').disabled = gameOver || isViewing() || (online ? !online.joined : !history.length);
+    $('hintBtn').disabled = busy || gameOver || isViewing() || isComputerTurn() || isOnlineMode();
+    $('resignBtn').disabled = gameOver || isViewing() || (isOnlineMode() ? !online.session?.joined : !history.length);
+    $('difficulty').disabled = $('color').disabled = isOnlineMode();
+    $('inviteCard').hidden = !isOnlineMode();
   }
 
   function doMove(m) {
@@ -888,7 +754,7 @@ if (typeof document !== 'undefined') {
 
   function onSquare(idx) {
     if (busy || gameOver || isViewing()) return;
-    if (online && (!online.joined || !online.opponentJoined || online.sending || state.turn !== online.color)) return; // only your own pieces, on your turn
+    if (isOnlineMode() && !online.canMove(playerOf(state.turn))) return; // only your own pieces, on your turn
     if (isComputerTurn()) return;
     const piece = state.board[idx];
     if (selected >= 0) {
@@ -899,7 +765,7 @@ if (typeof document !== 'undefined') {
           showPromotion(state.turn === 'w');
           return;
         }
-        if (online) sendMove(target); else doMove(target);
+        if (isOnlineMode()) sendMove(target); else doMove(target);
         return;
       }
     }
@@ -922,7 +788,7 @@ if (typeof document !== 'undefined') {
         const m = pendingPromotion.moves.find(x => x.promotion.toUpperCase() === pr);
         $('promoOverlay').classList.remove('show');
         pendingPromotion = null;
-        if (m) { if (online) sendMove(m); else doMove(m); }
+        if (m) { if (isOnlineMode()) sendMove(m); else doMove(m); }
       });
       box.appendChild(b);
     }
@@ -955,18 +821,17 @@ if (typeof document !== 'undefined') {
     notePosition();
   }
   function newGame() {
-    leaveOnline();
+    online.leave();
     resetBoard();
-    if (isOnlineMode()) setInviteStatus('Create an invite, then share the link.');
     settings = readSettings();
-    render(); updateInviteUI();
+    render();
     if (isComputerTurn()) scheduleComputer();
   }
 
   const readSettings = () => ({ mode: mode(), difficulty: difficulty(), color: humanColor() });
   // Ask before throwing away an unfinished game.
   function confirmLeaving() {
-    const inProgress = !gameOver && (history.length > 0 || Boolean(online && online.joined));
+    const inProgress = !gameOver && (history.length > 0 || Boolean(online.session?.joined));
     return !inProgress || confirm('A game is in progress. Abandon it and start a new one?');
   }
 
@@ -1001,9 +866,9 @@ if (typeof document !== 'undefined') {
     statusEl.innerHTML = 'Hint: <strong>' + Chess.toSAN(state, m) + '</strong>';
   });
   $('resignBtn').addEventListener('click', () => {
-    if (online) {
-      if (!online.joined || gameOver || isViewing()) return;
-      sendAction({ action: 'resign' });
+    if (isOnlineMode()) {
+      if (gameOver || isViewing()) return;
+      online.resign();
       return;
     }
     if (gameOver || isViewing() || !history.length) return;
@@ -1017,14 +882,6 @@ if (typeof document !== 'undefined') {
     catch { fenEl.select(); document.execCommand('copy'); $('copyFenBtn').textContent = 'Copied!'; }
     setTimeout(() => $('copyFenBtn').textContent = 'Copy', 1200);
   });
-  $('createInviteBtn').addEventListener('click', createInvite);
-  $('copyInviteBtn').addEventListener('click', async () => {
-    const link = $('shareLink').value;
-    if (!link) return;
-    try { await navigator.clipboard.writeText(link); $('copyInviteBtn').textContent = 'Copied!'; }
-    catch { $('shareLink').select(); document.execCommand('copy'); $('copyInviteBtn').textContent = 'Copied!'; }
-    setTimeout(() => $('copyInviteBtn').textContent = 'Copy share link', 1200);
-  });
   for (const id of ['mode', 'difficulty', 'color'])
     $(id).addEventListener('change', () => {
       const chosen = $(id).value;
@@ -1037,8 +894,11 @@ if (typeof document !== 'undefined') {
   settings = readSettings();
   notePosition();
   render();
-  updateInviteUI();
-  joinInviteFromUrl(); // ?invite=<room> joins (or rejoins, with a saved token or &k=<token>) as White or Black
+  if (online.openedFromLink) { // joins, or returns to, the game as White or Black
+    $('mode').value = 'invite';
+    settings = readSettings();
+    online.joinFromUrl();
+  }
 }
 </script>
 </body>

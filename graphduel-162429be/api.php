@@ -1,147 +1,18 @@
 <?php
-/*
- * Invite API for Graph Duel, adapted from the chess game. Plain HTTPS POST + JSON, no daemon needed:
- * the page polls "state" while an online game is running.
- *
- *   {action:"create", map}                         -> new room, caller is Player 1
- *   {action:"join",  room, token?}                 -> claim Player 2, or rejoin with a token
- *   {action:"state", room, token}                  -> current game
- *   {action:"move",  room, token, ply, from, to}
- *   {action:"resign",room, token}
- *
- * This file enforces who may move and when. Move legality is checked by both
- * browsers with js/engine.js, which refuse to apply illegal moves.
- * Each room is one JSON file in the temp directory, removed after ROOM_TTL
- * seconds without a move.
- */
+/* Invites for Graph Duel. The setup is a map id and a move is {from, to}; see ../invite/server.php. */
 declare(strict_types=1);
+require __DIR__ . '/../invite/server.php';
 
-const ROOM_TTL = 86400;   // 24 h
-const MAX_ROOMS = 500;
-const MAX_MOVES = 2000;
 const MAPS = ['with-center' => 'ABCDEFGHIJKLM', 'without-center' => 'ABCDEFGHIJKL']; // vertices
 
-function reply(array $data, int $status = 200): void {
-    http_response_code($status);
-    header('Content-Type: application/json; charset=utf-8');
-    header('Cache-Control: no-store');
-    echo json_encode($data);
-    exit;
-}
-function fail(string $code, string $message, int $status = 400): void {
-    reply(['ok' => false, 'code' => $code, 'message' => $message], $status);
-}
-
-function rooms_dir(): string {
-    $dir = sys_get_temp_dir() . '/graphduel-rooms-' . posix_geteuid();
-    if (!is_dir($dir)) @mkdir($dir, 0700);
-    clearstatcache();
-    // The temp directory is shared: only trust a real directory that we own.
-    if (is_link($dir) || !is_dir($dir) || fileowner($dir) !== posix_geteuid()) {
-        fail('storage', 'The server cannot store games right now.', 500);
-    }
-    return $dir;
-}
-
-function snapshot(array $room, int $player): array {
-    return [
-        'ok' => true,
-        'room' => $room['id'],
-        'map' => $room['map'],
-        'player' => $player,
-        'token' => $player === 1 ? $room['host'] : $room['guest'],
-        'moves' => $room['moves'],
-        'resignedBy' => $room['resignedBy'],
-        'opponentJoined' => $player === 2 || $room['guest'] !== null,
-    ];
-}
-
-function create_room(array $in): void {
-    $map = $in['map'] ?? null;
-    if (!is_string($map) || !isset(MAPS[$map])) fail('bad_map', 'Unknown map.');
-    $dir = rooms_dir();
-    $count = 0;
-    foreach (glob($dir . '/*.json') ?: [] as $file) {
-        if (time() - (int) @filemtime($file) > ROOM_TTL) @unlink($file);
-        else $count++;
-    }
-    if ($count >= MAX_ROOMS) fail('busy', 'Too many open games. Try again later.', 503);
-
-    $room = ['id' => bin2hex(random_bytes(8)), 'map' => $map, 'host' => bin2hex(random_bytes(32)),
-             'guest' => null, 'moves' => [], 'resignedBy' => null];
-    if (@file_put_contents($dir . '/' . $room['id'] . '.json', json_encode($room), LOCK_EX) === false) {
-        fail('storage', 'The server cannot store games right now.', 500);
-    }
-    reply(snapshot($room, 1));
-}
-
-function player_for(array $room, string $token): ?int {
-    if ($token === '') return null;
-    if (hash_equals($room['host'], $token)) return 1;
-    if ($room['guest'] !== null && hash_equals($room['guest'], $token)) return 2;
-    return null;
-}
-
-/* Apply one action to a room. The caller holds an exclusive lock. */
-function update_room(array &$room, string $action, string $token, array $in): int {
-    $player = player_for($room, $token);
-    if ($action === 'join' && $player === null) {
-        if ($token !== '') fail('bad_token', 'That invite link is not yours.', 403);
-        if ($room['guest'] !== null) fail('room_full', 'This game already has two players.', 409);
-        $room['guest'] = bin2hex(random_bytes(32));
-        return 2;
-    }
-    if ($player === null) fail('bad_token', 'You are not a player in this game.', 403);
-    if ($action === 'join' || $action === 'state') return $player;
-
-    if ($room['resignedBy'] !== null) fail('game_over', 'The game is over.', 409);
-    if ($action === 'resign') {
-        $room['resignedBy'] = $player;
-        return $player;
-    }
-
-    // move
-    $ply = count($room['moves']);
-    if ($room['guest'] === null) fail('no_opponent', 'Wait for your opponent to join.', 409);
-    if (($in['ply'] ?? null) !== $ply) fail('out_of_sync', 'The board was out of date. Try again.', 409);
-    if (($ply % 2) + 1 !== $player) fail('not_your_turn', 'It is not your turn.', 409);
-    if ($ply >= MAX_MOVES) fail('too_long', 'This game is too long.', 409);
-    $from = $in['from'] ?? null;
-    $to = $in['to'] ?? null;
-    $isVertex = fn($v) => is_string($v) && strlen($v) === 1 && str_contains(MAPS[$room['map']], $v);
-    if (!$isVertex($from) || !$isVertex($to) || $from === $to) {
-        fail('invalid_move', 'That is not a legal move.');
-    }
-    $room['moves'][] = ['from' => $from, 'to' => $to];
-    return $player;
-}
-
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') fail('method', 'POST only.', 405);
-$in = json_decode((string) file_get_contents('php://input', false, null, 0, 4096), true);
-if (!is_array($in)) fail('bad_json', 'Bad request.');
-$action = $in['action'] ?? null;
-if ($action === 'create') create_room($in);
-if (!in_array($action, ['join', 'state', 'move', 'resign'], true)) fail('bad_action', 'Unknown action.');
-
-$id = $in['room'] ?? null;
-$token = $in['token'] ?? '';
-if (!is_string($id) || !is_string($token)) fail('bad_request', 'Bad request.');
-$file = preg_match('/\A[0-9a-f]{16}\z/', $id) ? rooms_dir() . '/' . $id . '.json' : null;
-$fh = $file !== null && is_file($file) ? @fopen($file, 'r+') : false;
-if (!$fh) fail('room_not_found', 'That invite does not exist any more.', 404);
-
-flock($fh, LOCK_EX);
-$before = stream_get_contents($fh);
-$room = json_decode((string) $before, true);
-if (!is_array($room)) fail('room_not_found', 'That invite does not exist any more.', 404);
-$player = update_room($room, $action, $token, $in);
-$after = json_encode($room);
-if ($after !== $before) {
-    rewind($fh);
-    // Rooms only ever grow, so overwriting in place never leaves a tail; truncate anyway.
-    if (fwrite($fh, $after) !== strlen($after) || !ftruncate($fh, strlen($after)) || !fflush($fh)) {
-        fail('storage', 'The server cannot store games right now.', 500);
-    }
-}
-flock($fh, LOCK_UN);
-reply(snapshot($room, $player));
+serve_invites(
+    game: 'graphduel',
+    validSetup: fn(mixed $map): bool => is_string($map) && isset(MAPS[$map]),
+    cleanMove: function (array $move, int $player, string $map): ?array {
+        $isVertex = fn($v) => is_string($v) && strlen($v) === 1 && str_contains(MAPS[$map], $v);
+        $from = $move['from'] ?? null;
+        $to = $move['to'] ?? null;
+        if (!$isVertex($from) || !$isVertex($to) || $from === $to) return null;
+        return ['from' => $from, 'to' => $to];
+    },
+);
